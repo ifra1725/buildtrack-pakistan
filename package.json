@@ -1,0 +1,14 @@
+{
+  "name": "buildtrack-pakistan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BuildTrack Pakistan - Construction Project Lifecycle and Contractor Management System",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run start:dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build": "npm run build:backend && npm run build:frontend"
+  }
+}

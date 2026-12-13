@@ -1,0 +1,267 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.025em;
+  }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: #0B1526;
+    background-color: #F6F8FB;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dynamic SaaS Animation Keyframes */
+@keyframes btFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes btPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes btFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes btGlowPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes btGridDrift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 48px 48px;
+  }
+}
+
+@keyframes btShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes btSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes btPulseSoft {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes btWordSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) translateX(-8px) scale(0.96);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes btMarqueeLeft {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes btTextDrift {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.bt-page-enter {
+  animation: btFadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bt-stagger > * {
+  animation: btFadeSlideUp 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.bt-stagger > *:nth-child(1) { animation-delay: 30ms; }
+.bt-stagger > *:nth-child(2) { animation-delay: 80ms; }
+.bt-stagger > *:nth-child(3) { animation-delay: 130ms; }
+.bt-stagger > *:nth-child(4) { animation-delay: 180ms; }
+.bt-stagger > *:nth-child(5) { animation-delay: 230ms; }
+.bt-stagger > *:nth-child(6) { animation-delay: 280ms; }
+.bt-stagger > *:nth-child(7) { animation-delay: 330ms; }
+.bt-stagger > *:nth-child(8) { animation-delay: 380ms; }
+
+.bt-card-hover {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.bt-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 38px -14px rgba(11, 21, 38, 0.16), 0 4px 14px -2px rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.4);
+}
+
+.bt-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.bt-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -6px rgba(15, 33, 58, 0.25);
+}
+.bt-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.bt-luxury-panel {
+  background: linear-gradient(135deg, #081221 0%, #0F213B 58%, #152D52 100%);
+}
+
+.bt-gold-divider {
+  height: 2px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.85), rgba(37, 99, 235, 0.6), transparent);
+}
+
+.bt-modal-enter {
+  animation: btPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bt-float {
+  animation: btFloat 6s ease-in-out infinite;
+}
+
+.bt-glow-orb {
+  animation: btGlowPulse 7s ease-in-out infinite;
+}
+
+.bt-grid-drift {
+  animation: btGridDrift 18s linear infinite;
+}
+
+.bt-skeleton {
+  background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+  background-size: 200% 100%;
+  animation: btShimmer 1.4s infinite linear;
+}
+
+.bt-progress-fill {
+  transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bt-bar-sheen {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: btSheen 2.4s ease-in-out infinite;
+}
+
+.bt-live-dot {
+  animation: btPulseSoft 2s ease-in-out infinite;
+}
+
+.bt-word-reveal {
+  animation: btWordSlideIn 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bt-marquee {
+  animation: btMarqueeLeft 22s linear infinite;
+}
+.bt-marquee:hover {
+  animation-play-state: paused;
+}
+
+.bt-text-drift {
+  animation: btTextDrift 5s ease-in-out infinite;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

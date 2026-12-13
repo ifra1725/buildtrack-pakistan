@@ -1,0 +1,80 @@
+{
+  "info": {
+    "name": "BuildTrack Pakistan REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman collection for BuildTrack Construction Project Lifecycle & Contractor Management System (NestJS + PostgreSQL + JWT)"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@buildtrack.pk\",\n  \"password\": \"BuildTrack@2026\",\n  \"role\": \"ADMIN\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Projects - List All",
+      "request": { "method": "GET", "url": "{{baseUrl}}/projects" }
+    },
+    {
+      "name": "Projects - Create (JWT)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/projects",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Gulberg Twin Towers\",\n  \"city\": \"Lahore\",\n  \"location\": \"MM Alam Road\",\n  \"category\": \"COMMERCIAL\",\n  \"status\": \"IN_PROGRESS\",\n  \"managerName\": \"Engr. Ayesha Siddiqui\",\n  \"contractorName\": \"Habib Construction Services (Pvt) Ltd\",\n  \"startDate\": \"2026-12-01\",\n  \"deadline\": \"2028-12-01\",\n  \"budgetPKR\": 1200000000,\n  \"description\": \"Twin 18-storey corporate complex in Lahore\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Contractors - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/contractors" }
+    },
+    {
+      "name": "Employees - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/employees" }
+    },
+    {
+      "name": "Tasks - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/tasks" }
+    },
+    {
+      "name": "Materials - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/materials" }
+    },
+    {
+      "name": "Purchase Requests - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/purchase-requests" }
+    },
+    {
+      "name": "Expenses - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/expenses" }
+    },
+    {
+      "name": "AI Risk Alerts - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/risk-alerts" }
+    },
+    {
+      "name": "Analytics Overview",
+      "request": { "method": "GET", "url": "{{baseUrl}}/analytics/overview" }
+    }
+  ]
+}

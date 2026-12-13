@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PROJECT_MANAGER
+  CONTRACTOR
+}
+
+enum ProjectCategory {
+  RESIDENTIAL
+  COMMERCIAL
+  INFRASTRUCTURE
+}
+
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  DELAYED
+  COMPLETED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum PurchaseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(PROJECT_MANAGER)
+  phone        String?
+  designation  String?
+  city         String?
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+}
+
+model Project {
+  id              String          @id @default(cuid())
+  code            String          @unique
+  name            String
+  description     String
+  location        String
+  city            String
+  category        ProjectCategory
+  status          ProjectStatus
+  managerName     String
+  contractorId    String?
+  contractorName  String
+  startDate       String
+  deadline        String
+  completionDate  String?
+  budgetPKR       Float
+  spentPKR        Float
+  plannedProgress Int
+  actualProgress  Int
+  imageUrl        String
+  createdAt       DateTime        @default(now())
+}
+
+model Contractor {
+  id             String   @id @default(cuid())
+  companyName    String
+  contactPerson  String
+  pecLicense     String
+  ntn            String
+  specialization String
+  city           String
+  phone          String
+  email          String
+  subcontractors String[]
+  activeProjects Int
+  rating         Float
+  onTimeRate     Int
+  status         String   @default("ACTIVE")
+}
+
+model Employee {
+  id           String @id @default(cuid())
+  name         String
+  designation  String
+  department   String
+  phone        String
+  email        String
+  city         String
+  projectId    String
+  projectName  String
+  attendance   String @default("PRESENT")
+  joinedDate   String
+}
+
+model Task {
+  id           String     @id @default(cuid())
+  title        String
+  description  String
+  projectId    String
+  projectName  String
+  assigneeName String
+  status       TaskStatus @default(TODO)
+  priority     Priority   @default(MEDIUM)
+  deadline     String
+  dependency   String?
+  progressPct  Int        @default(0)
+}
+
+model Milestone {
+  id           String @id @default(cuid())
+  projectId    String
+  projectName  String
+  phase        String
+  title        String
+  targetDate   String
+  status       String
+  completion   Int
+}
+
+model Material {
+  id              String @id @default(cuid())
+  name            String
+  category        String
+  unit            String
+  availableStock  Int
+  minThreshold    Int
+  consumedQty     Int
+  unitCostPKR     Float
+  supplier        String
+  city            String
+}
+
+model PurchaseRequest {
+  id               String         @id @default(cuid())
+  prNumber         String         @unique
+  materialId       String
+  materialName     String
+  projectId        String
+  projectName      String
+  requestedBy      String
+  quantity         Int
+  unit             String
+  estimatedCostPKR Float
+  status           PurchaseStatus @default(PENDING)
+  requestedDate    String
+}
+
+model Expense {
+  id          String @id @default(cuid())
+  projectId   String
+  projectName String
+  category    String
+  vendor      String
+  description String
+  amountPKR   Float
+  date        String
+  ipcRef      String?
+}
+
+model ProgressReport {
+  id            String   @id @default(cuid())
+  projectId     String
+  projectName   String
+  submittedBy   String
+  role          String
+  completionPct Int
+  description   String
+  imageUrl      String
+  attachment    String?
+  submittedAt   String
+}
+
+model Document {
+  id          String @id @default(cuid())
+  title       String
+  category    String
+  fileType    String
+  fileSize    String
+  projectId   String
+  projectName String
+  uploadedBy  String
+  uploadedAt  String
+  previewUrl  String
+}
+
+model RiskAlert {
+  id                String    @id @default(cuid())
+  projectId         String
+  projectName       String
+  city              String
+  riskLevel         RiskLevel
+  delayDaysEstimate Int
+  plannedProgress   Int
+  actualProgress    Int
+  overdueTasks      Int
+  aiExplanation     String
+  recommendation    String
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}

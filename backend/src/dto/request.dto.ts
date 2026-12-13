@@ -1,0 +1,203 @@
+/**
+ * LAB 08 — DTOs: Purchase Request, Progress Report, Task Update
+ */
+
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export enum PurchaseStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+export class CreatePurchaseRequestDto {
+  @IsString()
+  @IsNotEmpty()
+  materialName: string;
+
+  @IsString()
+  @IsNotEmpty()
+  unit: string;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  quantityNeeded: number;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  estimatedCostPKR: number;
+
+  @IsString()
+  @IsNotEmpty()
+  projectId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  projectName: string;
+
+  @IsString()
+  @IsOptional()
+  requestedById?: string;
+
+  @IsString()
+  @IsOptional()
+  requestedByName?: string;
+
+  @IsString()
+  @IsOptional()
+  requestedByRole?: string;
+
+  /** The Project Manager ID who should receive the notification */
+  @IsString()
+  @IsOptional()
+  targetManagerId?: string;
+
+  @IsString()
+  @IsOptional()
+  justification?: string;
+}
+
+export class UpdatePurchaseRequestDto {
+  @IsEnum(PurchaseStatus)
+  status: PurchaseStatus;
+
+  @IsString()
+  @IsOptional()
+  approverComment?: string;
+}
+
+export class CreateProgressReportDto {
+  @IsString()
+  @IsNotEmpty()
+  projectId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  projectName: string;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  completionPct: number;
+
+  @IsString()
+  @IsNotEmpty()
+  description: string;
+
+  @IsString()
+  @IsOptional()
+  submittedById?: string;
+
+  @IsString()
+  @IsOptional()
+  submittedByName?: string;
+
+  @IsString()
+  @IsOptional()
+  submittedByRole?: string;
+
+  /** Manager ID to notify */
+  @IsString()
+  @IsOptional()
+  targetManagerId?: string;
+
+  @IsString()
+  @IsOptional()
+  imageUrl?: string;
+}
+
+export class UpdateTaskStatusDto {
+  @IsString()
+  @IsNotEmpty()
+  status: string;
+
+  @IsString()
+  @IsOptional()
+  updatedByName?: string;
+
+  @IsString()
+  @IsOptional()
+  updatedById?: string;
+
+  /** Manager ID to notify of task completion */
+  @IsString()
+  @IsOptional()
+  targetManagerId?: string;
+}
+
+export class ContactMessageDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @IsString()
+  @IsNotEmpty()
+  email: string;
+
+  @IsString()
+  @IsOptional()
+  phone?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  subject: string;
+
+  @IsString()
+  @IsNotEmpty()
+  message: string;
+}
+
+export class BulkAttendanceItemDto {
+  @IsString()
+  @IsNotEmpty()
+  subjectId: string;
+
+  @IsIn(['EMPLOYEE', 'CONTRACTOR'])
+  subjectType: 'EMPLOYEE' | 'CONTRACTOR';
+
+  @IsString()
+  @IsNotEmpty()
+  subjectName: string;
+
+  @IsString()
+  @IsNotEmpty()
+  projectId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  projectName: string;
+
+  @IsIn(['PRESENT', 'ABSENT', 'LEAVE'])
+  status: 'PRESENT' | 'ABSENT' | 'LEAVE';
+
+  @IsString()
+  @IsOptional()
+  remarks?: string;
+}
+
+export class BulkAttendanceDto {
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'attendanceDate must be YYYY-MM-DD format' })
+  attendanceDate: string;
+
+  @IsArray()
+  @ArrayNotEmpty({ message: 'At least one attendance record must be provided' })
+  @ValidateNested({ each: true })
+  @Type(() => BulkAttendanceItemDto)
+  records: BulkAttendanceItemDto[];
+}
