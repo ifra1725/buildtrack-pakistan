@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Contractor } from '../../types';
+import { hasMinLetters, isValidEmail, isValidNtn, isValidPhone, sanitizeNtnInput, sanitizePhoneInput } from '../../utils/validation';
 import { Building, Mail, MapPin, Phone, Plus, Search, ShieldCheck, Star, X } from 'lucide-react';
 
 export const ContractorsPage: React.FC = () => {
@@ -52,23 +53,31 @@ export const ContractorsPage: React.FC = () => {
     const phone = form.phone.trim();
     const email = form.email.trim().toLowerCase();
 
-    if (companyName.length < 3) {
-      setFormError('Company name must be at least 3 characters.');
+    if (companyName.length < 3 || !hasMinLetters(companyName, 2)) {
+      setFormError('Company name must be at least 3 characters with letters.');
       return;
     }
-    if (contactPerson.length < 3) {
-      setFormError('Contact person name is required.');
+    if (contactPerson.length < 3 || !hasMinLetters(contactPerson, 2)) {
+      setFormError('Valid contact person name is required (min 3 characters with letters).');
       return;
     }
-    if (pecLicense.length < 5) {
-      setFormError('Valid PEC license number is required.');
+    if (pecLicense.length < 7 || pecLicense.endsWith('/')) {
+      setFormError('Valid PEC license number is required (e.g. PEC-C1/2048).');
       return;
     }
-    if (ntn.length < 4 || specialization.length < 3 || city.length < 2) {
-      setFormError('NTN, specialization, and city are required.');
+    if (!isValidNtn(ntn)) {
+      setFormError('FBR NTN must be 7 to 15 digits (e.g. 2847102-9). Letters are not allowed.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (specialization.length < 3 || !hasMinLetters(specialization, 2) || city.length < 2 || !hasMinLetters(city, 2)) {
+      setFormError('Valid specialization and city are required.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setFormError('Please enter a valid phone number (10 to 15 digits). Letters are not allowed.');
+      return;
+    }
+    if (!isValidEmail(email)) {
       setFormError('Please enter a valid official email address.');
       return;
     }
@@ -321,7 +330,7 @@ export const ContractorsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">FBR NTN <span className="text-red-500">*</span></label>
-                  <input required maxLength={30} placeholder="FBR NTN" value={form.ntn} onChange={(e) => setForm({ ...form, ntn: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  <input required maxLength={20} placeholder="2847102-9" value={form.ntn} onChange={(e) => setForm({ ...form, ntn: sanitizeNtnInput(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
                 </div>
               </div>
               <div>
@@ -335,7 +344,7 @@ export const ContractorsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">Phone <span className="text-red-500">*</span></label>
-                  <input required maxLength={25} placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  <input required type="tel" inputMode="tel" maxLength={20} placeholder="+92-300-1234567" value={form.phone} onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
                 </div>
               </div>
               <div>

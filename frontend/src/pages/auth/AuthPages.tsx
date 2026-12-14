@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { BrandLogo } from '../../components/BrandLogo';
 import { Role } from '../../types';
+import { hasMinLetters, isValidEmail, isValidPhone, sanitizePhoneInput } from '../../utils/validation';
 import { ArrowLeft, Briefcase, CheckCircle2, Clock, Eye, EyeOff, HardHat, Shield } from 'lucide-react';
 
 const ROLE_OPTIONS: { value: Role; label: string; desc: string; icon: React.FC<any> }[] = [
@@ -271,12 +272,17 @@ export const RegisterPage: React.FC = () => {
 
     const cleanName = form.name.trim();
     const cleanEmail = form.email.trim();
-    if (cleanName.length < 3) {
-      setError('Full name must be at least 3 non-whitespace characters.');
+    const cleanPhone = form.phone.trim();
+    if (cleanName.length < 3 || !hasMinLetters(cleanName, 2)) {
+      setError('Full name must be at least 3 characters and include letters.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!isValidEmail(cleanEmail)) {
       setError('Please enter a valid email address.');
+      return;
+    }
+    if (!isValidPhone(cleanPhone)) {
+      setError('Please enter a valid phone number (10 to 15 digits, e.g. +92-300-1234567). Letters are not allowed.');
       return;
     }
     if (form.password.length < 8) {
@@ -290,7 +296,7 @@ export const RegisterPage: React.FC = () => {
 
     setLoading(true);
     const { confirmPassword: _cp, ...payload } = form;
-    const res = await register({ ...payload, name: cleanName, email: cleanEmail });
+    const res = await register({ ...payload, name: cleanName, email: cleanEmail, phone: cleanPhone });
     setLoading(false);
     if (res.ok) {
       setSubmitted(true);
@@ -386,11 +392,15 @@ export const RegisterPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Phone (+92)</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Phone (+92) *</label>
               <input
                 required
+                type="tel"
+                inputMode="tel"
+                maxLength={20}
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
+                placeholder="+92-300-1234567"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
@@ -515,18 +525,26 @@ export const RegisterPage: React.FC = () => {
 export const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      setError('Please enter a valid registered email address.');
+      return;
+    }
     try {
       await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: cleanEmail }),
       });
     } catch {
       // Offline confirmation
     }
+    setEmail(cleanEmail);
     setSent(true);
   };
 
@@ -540,6 +558,7 @@ export const ForgotPasswordPage: React.FC = () => {
         <p className="text-sm text-slate-500">
           Enter your registered BuildTrack Pakistan email to receive recovery instructions.
         </p>
+        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
         {sent ? (
           <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 shrink-0" />

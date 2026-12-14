@@ -11,7 +11,7 @@
  * ============================================================
  */
 
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
 
 export enum UserRole {
   ADMIN = 'ADMIN',
@@ -48,8 +48,11 @@ export class RegisterDto {
   @IsEnum(UserRole, { message: 'Please select a valid role' })
   role: UserRole;
 
-  @IsOptional()
+  @ValidateIf((o) => o.phone !== undefined && String(o.phone).trim() !== '')
   @IsString()
+  @Matches(/^\+?[\d\s\-()]{10,20}$/, {
+    message: 'Phone number must be 10 to 15 digits and cannot contain letters',
+  })
   phone?: string;
 
   @IsOptional()

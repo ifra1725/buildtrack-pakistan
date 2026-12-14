@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PublicLayout } from '../../components/PublicLayout';
+import { hasMinLetters, isValidEmail, isValidPhone, sanitizePhoneInput } from '../../utils/validation';
 import { AlertCircle, CheckCircle2, Mail, MapPin, Phone, Send } from 'lucide-react';
 
 export const ContactPage: React.FC = () => {
@@ -16,19 +17,24 @@ export const ContactPage: React.FC = () => {
 
     const name = form.name.trim();
     const email = form.email.trim();
+    const phone = form.phone.trim();
     const subject = form.subject.trim();
     const message = form.message.trim();
 
-    if (name.length < 3) {
-      setError('Please enter your full name (at least 3 characters).');
+    if (name.length < 3 || !hasMinLetters(name, 2)) {
+      setError('Please enter a valid full name (at least 3 characters with letters).');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (phone && !isValidPhone(phone)) {
+      setError('Please enter a valid phone number (10 to 15 digits, e.g. +92-300-1234567). Letters are not allowed.');
+      return;
+    }
+    if (!isValidEmail(email)) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (subject.length < 3 || message.length < 10) {
-      setError('Please enter a subject and a message of at least 10 characters.');
+    if (subject.length < 3 || !hasMinLetters(subject, 2) || message.length < 10) {
+      setError('Please enter a valid subject and a message of at least 10 characters.');
       return;
     }
 
@@ -37,7 +43,7 @@ export const ContactPage: React.FC = () => {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone: form.phone.trim(), subject, message }),
+        body: JSON.stringify({ name, email, phone, subject, message }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -106,12 +112,15 @@ export const ContactPage: React.FC = () => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Phone (+92)</label>
                 <input
-                  maxLength={25}
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={20}
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
                   placeholder="+92-300-1234567"
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition"
                 />
+                <p className="text-[11px] text-slate-400 mt-1">10–15 digits only (e.g. +92-300-1234567 or 03001234567)</p>
               </div>
             </div>
             <div>

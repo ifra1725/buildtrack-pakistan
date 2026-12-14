@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { AttendanceMarkStatus, AttendanceRecord, AttendanceRosterItem, Employee } from '../../types';
+import { hasMinLetters, isValidEmail, isValidPhone, sanitizePhoneInput } from '../../utils/validation';
 import {
   ArrowUpDown,
   Building2,
@@ -204,21 +205,38 @@ export const EmployeesPage: React.FC = () => {
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (form.name.trim().length < 3) {
-      setFormError('Employee name must be at least 3 characters.');
+    const name = form.name.trim();
+    const email = form.email.trim().toLowerCase();
+    const designation = form.designation.trim();
+    const department = form.department.trim();
+    const city = form.city.trim();
+    const phone = form.phone.trim();
+
+    if (name.length < 3 || !hasMinLetters(name, 2)) {
+      setFormError('Employee name must be at least 3 characters with letters.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    if (designation.length < 2 || !hasMinLetters(designation, 2) || department.length < 2 || !hasMinLetters(department, 2) || city.length < 2) {
+      setFormError('Valid designation, department, and city are required.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setFormError('Please enter a valid phone number (10 to 15 digits). Letters are not allowed.');
+      return;
+    }
+    if (!isValidEmail(email)) {
       setFormError('Please enter a valid employee email.');
       return;
     }
     const proj = projects.find((p) => p.id === form.projectId) || projects[0];
     addEmployee({
       ...form,
-      name: form.name.trim(),
-      email: form.email.trim(),
-      designation: form.designation.trim(),
-      department: form.department.trim(),
+      name,
+      email,
+      designation,
+      department,
+      city,
+      phone,
       projectName: proj.name,
     });
     setShowAdd(false);
@@ -900,9 +918,12 @@ export const EmployeesPage: React.FC = () => {
                   <label className="block font-semibold text-slate-600 mb-1">Phone *</label>
                   <input
                     required
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={20}
                     placeholder="+92-300-1234567"
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200"
                   />
                 </div>

@@ -59,8 +59,8 @@ export const BudgetExpensesPage: React.FC = () => {
       setFormError('Expense amount must be greater than 0 PKR.');
       return;
     }
-    if (form.vendor.trim().length < 2 || form.description.trim().length < 5) {
-      setFormError('Vendor name and description (min 5 chars) are required.');
+    if (form.vendor.trim().length < 2 || !/[a-zA-Z]{2,}/.test(form.vendor.trim()) || form.description.trim().length < 5) {
+      setFormError('Valid vendor name and description (min 5 chars) are required.');
       return;
     }
     const proj = projects.find((p) => p.id === form.projectId) || projects[0];

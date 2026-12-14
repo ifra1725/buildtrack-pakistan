@@ -71,16 +71,16 @@ export const ProjectsListPage: React.FC = () => {
     const description = form.description.trim();
     const budget = Number(form.budgetPKR);
 
-    if (name.length < 5) {
-      setFormError('Project name must be at least 5 characters.');
+    if (name.length < 5 || !/[a-zA-Z]{2,}/.test(name)) {
+      setFormError('Project name must be at least 5 characters with letters.');
       return;
     }
-    if (location.length < 3) {
-      setFormError('Site location must be at least 3 characters.');
+    if (location.length < 3 || !/[a-zA-Z]{2,}/.test(location)) {
+      setFormError('Site location must be at least 3 characters with letters.');
       return;
     }
-    if (managerName.length < 3) {
-      setFormError('Project manager name is required.');
+    if (managerName.length < 3 || !/[a-zA-Z]{2,}/.test(managerName)) {
+      setFormError('Valid Project Manager name is required.');
       return;
     }
     if (!Number.isFinite(budget) || budget <= 0) {

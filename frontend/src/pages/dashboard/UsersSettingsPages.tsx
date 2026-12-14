@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Role } from '../../types';
+import { hasMinLetters, isValidEmail, isValidPhone, sanitizePhoneInput } from '../../utils/validation';
 import {
   AlertCircle,
   Building2,
@@ -139,11 +140,11 @@ export const UserManagementPage: React.FC = () => {
     const city = form.city.trim();
     const phone = form.phone.trim();
 
-    if (name.length < 3) {
-      setProvisionError('Full name must be at least 3 characters.');
+    if (name.length < 3 || !hasMinLetters(name, 2)) {
+      setProvisionError('Full name must be at least 3 characters with letters.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isValidEmail(email)) {
       setProvisionError('Please enter a valid email address.');
       return;
     }
@@ -151,8 +152,12 @@ export const UserManagementPage: React.FC = () => {
       setProvisionError('A user with this email already exists.');
       return;
     }
-    if (designation.length < 2 || city.length < 2) {
-      setProvisionError('Designation and city are required.');
+    if (designation.length < 2 || !hasMinLetters(designation, 2) || city.length < 2 || !hasMinLetters(city, 2)) {
+      setProvisionError('Valid designation and city are required.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setProvisionError('Please enter a valid phone number (10 to 15 digits). Letters are not allowed.');
       return;
     }
 
@@ -598,7 +603,7 @@ export const UserManagementPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">Phone <span className="text-red-500">*</span></label>
-                  <input required maxLength={25} placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  <input required type="tel" inputMode="tel" maxLength={20} placeholder="+92-300-1234567" value={form.phone} onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
                 </div>
               </div>
               <div className="flex gap-2 mt-2">

@@ -35,12 +35,12 @@ export const TasksMilestonesPage: React.FC = () => {
     const assigneeName = form.assigneeName.trim();
     const description = form.description.trim();
 
-    if (title.length < 3) {
-      setFormError('Task title must be at least 3 characters.');
+    if (title.length < 3 || !/[a-zA-Z]{2,}/.test(title)) {
+      setFormError('Task title must be at least 3 characters with letters.');
       return;
     }
-    if (assigneeName.length < 3) {
-      setFormError('Assignee name is required.');
+    if (assigneeName.length < 3 || !/[a-zA-Z]{2,}/.test(assigneeName)) {
+      setFormError('Valid assignee name is required.');
       return;
     }
     if (!form.deadline) {

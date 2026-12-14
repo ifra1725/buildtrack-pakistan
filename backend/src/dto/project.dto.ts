@@ -111,6 +111,7 @@ export class UpdateProjectDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @Max(100)
   actualProgress?: number;
 
   @IsOptional()

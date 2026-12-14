@@ -5,6 +5,7 @@
 import {
   ArrayNotEmpty,
   IsArray,
+  IsEmail,
   IsEnum,
   IsIn,
   IsNotEmpty,
@@ -12,7 +13,10 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   Min,
+  MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -34,7 +38,8 @@ export class CreatePurchaseRequestDto {
 
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(1, { message: 'Quantity must be at least 1' })
+  @Max(1000000, { message: 'Quantity exceeds single-request limit' })
   quantityNeeded: number;
 
   @Type(() => Number)
@@ -92,7 +97,8 @@ export class CreateProgressReportDto {
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0, { message: 'Completion percentage cannot be negative' })
+  @Max(100, { message: 'Completion percentage cannot exceed 100%' })
   completionPct: number;
 
   @IsString()
@@ -142,23 +148,29 @@ export class UpdateTaskStatusDto {
 
 export class ContactMessageDto {
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Full name is required' })
+  @MinLength(3, { message: 'Full name must be at least 3 characters' })
   name: string;
 
-  @IsString()
-  @IsNotEmpty()
+  @IsEmail({}, { message: 'Please provide a valid email address' })
+  @IsNotEmpty({ message: 'Email address is required' })
   email: string;
 
+  @ValidateIf((o) => o.phone !== undefined && String(o.phone).trim() !== '')
   @IsString()
-  @IsOptional()
+  @Matches(/^\+?[\d\s\-()]{10,20}$/, {
+    message: 'Phone number must be 10 to 15 digits and cannot contain letters',
+  })
   phone?: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Subject is required' })
+  @MinLength(3, { message: 'Subject must be at least 3 characters' })
   subject: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Message is required' })
+  @MinLength(10, { message: 'Message must be at least 10 characters' })
   message: string;
 }
 

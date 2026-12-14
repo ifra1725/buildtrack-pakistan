@@ -33,6 +33,7 @@ import * as path from 'path';
 import * as bcrypt from 'bcryptjs';
 import { DataService, Notification } from '../data/data.service';
 import { JwtAuthGuard } from '../auth/auth.guard';
+import { isValidEmail, isValidNtn, isValidPhone } from '../utils/validation';
 import { ParseIdPipe } from '../pipes/parse-id.pipe';
 import { CreateProjectDto, UpdateProjectDto } from '../dto/project.dto';
 import {
@@ -158,6 +159,9 @@ export class BuildTrackController {
   async createProject(@Body() body: CreateProjectDto, @Req() req: any) {
     if (req.user?.role !== 'ADMIN') {
       throw new ForbiddenException('Only Administrator can create new portfolio projects.');
+    }
+    if (body.deadline < body.startDate) {
+      throw new BadRequestException('Project deadline cannot be earlier than the start date.');
     }
     const status = body.status || 'PLANNING';
     const rawActual = Number(body.actualProgress ?? (status === 'COMPLETED' ? 100 : 0));
@@ -320,9 +324,22 @@ export class BuildTrackController {
       throw new ForbiddenException('Only Administrator can register PEC contractors.');
     }
     const companyName = String(body.companyName || '').trim();
+    const contactPerson = String(body.contactPerson || '').trim();
     const pecLicense = String(body.pecLicense || '').trim();
-    if (!companyName || !pecLicense) {
-      throw new BadRequestException('Company name and PEC license are required.');
+    const ntn = String(body.ntn || '').trim();
+    const phone = String(body.phone || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    if (companyName.length < 3 || contactPerson.length < 3 || pecLicense.length < 6) {
+      throw new BadRequestException('Company name, contact person, and valid PEC license are required.');
+    }
+    if (ntn && !isValidNtn(ntn)) {
+      throw new BadRequestException('FBR NTN must contain 7 to 15 digits (no letters).');
+    }
+    if (!isValidPhone(phone)) {
+      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+    }
+    if (!isValidEmail(email)) {
+      throw new BadRequestException('Please provide a valid official email address.');
     }
     const onTimeRate = Math.max(0, Math.min(100, Number(body.onTimeRate ?? 92)));
     const rating = Math.max(1, Math.min(5, Number(body.rating ?? 4.7)));
@@ -429,8 +446,12 @@ export class BuildTrackController {
     }
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
-    if (!name || !email) {
-      throw new BadRequestException('Employee name and email are required.');
+    const phone = String(body.phone || '').trim();
+    if (name.length < 3 || !isValidEmail(email)) {
+      throw new BadRequestException('Valid employee name (min 3 chars) and email are required.');
+    }
+    if (!isValidPhone(phone)) {
+      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
     }
     const item = {
       id: body.id || `emp-${Date.now()}`,
@@ -742,8 +763,8 @@ export class BuildTrackController {
       throw new ForbiddenException('Contractors cannot directly restock site inventory.');
     }
     const qty = Number(body.qty);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      throw new BadRequestException('Restock quantity must be greater than 0.');
+    if (!Number.isFinite(qty) || qty <= 0 || qty > 1000000) {
+      throw new BadRequestException('Restock quantity must be between 1 and 1,000,000.');
     }
     if (this.data.pool && this.data.dbConnected) {
       const upd = await this.data.pool.query(
@@ -1351,8 +1372,15 @@ export class BuildTrackController {
     }
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
-    if (name.length < 3 || !email.includes('@')) {
+    const phone = String(body.phone || '').trim();
+    if (name.length < 3 || !isValidEmail(email)) {
       throw new BadRequestException('Valid full name (min 3 chars) and email are required.');
+    }
+    if (phone && !isValidPhone(phone)) {
+      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+    }
+    if (body.role === 'ADMIN') {
+      throw new ForbiddenException('Additional Admin accounts cannot be created.');
     }
     if (this.data.pool && this.data.dbConnected) {
       const existing = await this.data.pool.query(
@@ -1455,9 +1483,32 @@ export class BuildTrackController {
 
   @Post('contact')
   async submitContact(@Body() body: ContactMessageDto) {
+    const cleanName = body.name.trim();
+    const cleanEmail = body.email.trim().toLowerCase();
+    const cleanPhone = (body.phone || '').trim();
+    const cleanSubject = body.subject.trim();
+    const cleanMessage = body.message.trim();
+
+    if (cleanName.length < 3 || !/[a-zA-Z]{2,}/.test(cleanName)) {
+      throw new BadRequestException('Please enter a valid full name (at least 3 characters with letters).');
+    }
+    if (!isValidEmail(cleanEmail)) {
+      throw new BadRequestException('Please enter a valid email address.');
+    }
+    if (cleanPhone && !isValidPhone(cleanPhone)) {
+      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+    }
+    if (cleanSubject.length < 3 || cleanMessage.length < 10) {
+      throw new BadRequestException('Subject (min 3 chars) and message (min 10 chars) are required.');
+    }
+
     const msg = {
       id: `msg-${Date.now()}`,
-      ...body,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      subject: cleanSubject,
+      message: cleanMessage,
       createdAt: new Date().toISOString(),
     };
 

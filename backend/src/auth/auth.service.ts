@@ -19,6 +19,7 @@ import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { DataService } from '../data/data.service';
+import { isValidEmail, isValidPhone } from '../utils/validation';
 
 @Injectable()
 export class AuthService {
@@ -133,8 +134,12 @@ export class AuthService {
   }) {
     const email = (body.email || '').trim().toLowerCase();
     const cleanName = (body.name || '').trim();
-    if (!email || !body.password || cleanName.length < 3) {
+    const cleanPhone = (body.phone || '').trim();
+    if (!email || !isValidEmail(email) || !body.password || cleanName.length < 3) {
       throw new BadRequestException('Valid full name (min 3 chars), email, and password are required');
+    }
+    if (cleanPhone && !isValidPhone(cleanPhone)) {
+      throw new BadRequestException('Phone number must be 10 to 15 digits (letters are not allowed).');
     }
     if (body.password.length < 8) {
       throw new BadRequestException('Password must be at least 8 characters long.');
