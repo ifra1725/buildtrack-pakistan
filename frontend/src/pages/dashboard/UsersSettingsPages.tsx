@@ -157,7 +157,7 @@ export const UserManagementPage: React.FC = () => {
       return;
     }
     if (!isValidPhone(phone)) {
-      setProvisionError('Please enter a valid phone number (10 to 15 digits). Letters are not allowed.');
+      setProvisionError('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
       return;
     }
 
@@ -603,7 +603,7 @@ export const UserManagementPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">Phone <span className="text-red-500">*</span></label>
-                  <input required type="tel" inputMode="tel" maxLength={20} placeholder="+92-300-1234567" value={form.phone} onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  <input required type="tel" inputMode="tel" maxLength={16} placeholder="+92-300-1234567" value={form.phone} onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
                 </div>
               </div>
               <div className="flex gap-2 mt-2">

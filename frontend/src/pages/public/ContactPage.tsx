@@ -25,8 +25,8 @@ export const ContactPage: React.FC = () => {
       setError('Please enter a valid full name (at least 3 characters with letters).');
       return;
     }
-    if (phone && !isValidPhone(phone)) {
-      setError('Please enter a valid phone number (10 to 15 digits, e.g. +92-300-1234567). Letters are not allowed.');
+    if (!isValidPhone(phone)) {
+      setError('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 [12 digits] or 03001234567 [11 digits]).');
       return;
     }
     if (!isValidEmail(email)) {
@@ -110,17 +110,18 @@ export const ContactPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Phone (+92)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Phone (+92) *</label>
                 <input
+                  required
                   type="tel"
                   inputMode="tel"
-                  maxLength={20}
+                  maxLength={16}
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
                   placeholder="+92-300-1234567"
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">10–15 digits only (e.g. +92-300-1234567 or 03001234567)</p>
+                <p className="text-[11px] text-slate-400 mt-1">Pakistani number required: +92-300-1234567 or 03001234567</p>
               </div>
             </div>
             <div>
@@ -212,18 +213,32 @@ export const ContactPage: React.FC = () => {
           </div>
 
           <div className="rounded-3xl overflow-hidden border border-amber-400/25 bg-[#081221] text-white p-6 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
                 Blue Area, Islamabad — Coordinates
               </span>
               <span className="text-xs bg-white/10 border border-white/10 px-2.5 py-1 rounded-full">33.7077° N, 73.0501° E</span>
             </div>
-            <iframe
-              title="BuildTrack Islamabad Office Map"
-              className="w-full h-56 rounded-2xl border-0 opacity-90"
-              loading="lazy"
-              src="https://www.openstreetmap.org/export/embed.html?bbox=73.035%2C33.695%2C73.075%2C33.720&layer=mapnik"
-            />
+            <div className="relative h-60 w-full rounded-2xl overflow-hidden border border-white/10 bg-slate-900">
+              <iframe
+                title="BuildTrack Islamabad Office Map"
+                className="w-full h-[304px] border-0 opacity-95"
+                loading="lazy"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=73.040%2C33.699%2C73.068%2C33.717&layer=mapnik&marker=33.7077%2C73.0501"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#081221]/85 to-transparent" />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-300 pt-0.5">
+              <span>Suite 402, Saudi Pak Tower, Blue Area</span>
+              <a
+                href="https://www.openstreetmap.org/?mlat=33.7077&mlon=73.0501#map=16/33.7077/73.0501"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber-400 hover:text-amber-300 font-semibold transition"
+              >
+                Open Full Map ↗
+              </a>
+            </div>
           </div>
         </div>
       </section>

@@ -139,7 +139,7 @@ export class AuthService {
       throw new BadRequestException('Valid full name (min 3 chars), email, and password are required');
     }
     if (cleanPhone && !isValidPhone(cleanPhone)) {
-      throw new BadRequestException('Phone number must be 10 to 15 digits (letters are not allowed).');
+      throw new BadRequestException('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
     }
     if (body.password.length < 8) {
       throw new BadRequestException('Password must be at least 8 characters long.');

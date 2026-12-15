@@ -50,8 +50,8 @@ export class RegisterDto {
 
   @ValidateIf((o) => o.phone !== undefined && String(o.phone).trim() !== '')
   @IsString()
-  @Matches(/^\+?[\d\s\-()]{10,20}$/, {
-    message: 'Phone number must be 10 to 15 digits and cannot contain letters',
+  @Matches(/^(?:\+?92|0)[\d\s\-()]{9,15}$/, {
+    message: 'Enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567)',
   })
   phone?: string;
 

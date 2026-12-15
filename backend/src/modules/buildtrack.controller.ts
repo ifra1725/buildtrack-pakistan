@@ -336,7 +336,7 @@ export class BuildTrackController {
       throw new BadRequestException('FBR NTN must contain 7 to 15 digits (no letters).');
     }
     if (!isValidPhone(phone)) {
-      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+      throw new BadRequestException('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
     }
     if (!isValidEmail(email)) {
       throw new BadRequestException('Please provide a valid official email address.');
@@ -451,7 +451,7 @@ export class BuildTrackController {
       throw new BadRequestException('Valid employee name (min 3 chars) and email are required.');
     }
     if (!isValidPhone(phone)) {
-      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+      throw new BadRequestException('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
     }
     const item = {
       id: body.id || `emp-${Date.now()}`,
@@ -1376,8 +1376,8 @@ export class BuildTrackController {
     if (name.length < 3 || !isValidEmail(email)) {
       throw new BadRequestException('Valid full name (min 3 chars) and email are required.');
     }
-    if (phone && !isValidPhone(phone)) {
-      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+    if (!isValidPhone(phone)) {
+      throw new BadRequestException('Enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
     }
     if (body.role === 'ADMIN') {
       throw new ForbiddenException('Additional Admin accounts cannot be created.');
@@ -1495,8 +1495,8 @@ export class BuildTrackController {
     if (!isValidEmail(cleanEmail)) {
       throw new BadRequestException('Please enter a valid email address.');
     }
-    if (cleanPhone && !isValidPhone(cleanPhone)) {
-      throw new BadRequestException('Phone number must be 10 to 15 digits and cannot contain letters.');
+    if (!isValidPhone(cleanPhone)) {
+      throw new BadRequestException('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
     }
     if (cleanSubject.length < 3 || cleanMessage.length < 10) {
       throw new BadRequestException('Subject (min 3 chars) and message (min 10 chars) are required.');

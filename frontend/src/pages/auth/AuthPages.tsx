@@ -282,7 +282,7 @@ export const RegisterPage: React.FC = () => {
       return;
     }
     if (!isValidPhone(cleanPhone)) {
-      setError('Please enter a valid phone number (10 to 15 digits, e.g. +92-300-1234567). Letters are not allowed.');
+      setError('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 [12 digits] or 03001234567 [11 digits]).');
       return;
     }
     if (form.password.length < 8) {
@@ -397,7 +397,7 @@ export const RegisterPage: React.FC = () => {
                 required
                 type="tel"
                 inputMode="tel"
-                maxLength={20}
+                maxLength={16}
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
                 placeholder="+92-300-1234567"

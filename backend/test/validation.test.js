@@ -3,20 +3,25 @@ const assert = require('node:assert/strict');
 const { isValidPhone, isValidEmail, isValidNtn } = require('../dist/utils/validation');
 
 describe('BuildTrack Validation Utils', () => {
-  it('accepts valid Pakistani and international phone numbers', () => {
+  it('accepts valid Pakistani mobile and landline phone numbers', () => {
     assert.equal(isValidPhone('+92-300-1234567'), true);
+    assert.equal(isValidPhone('+923458798098'), true);
     assert.equal(isValidPhone('03001234567'), true);
-    assert.equal(isValidPhone('+92-51-111284538'), true);
-    assert.equal(isValidPhone('+1 415 555 2671'), true);
+    assert.equal(isValidPhone('0300-1234567'), true);
+    assert.equal(isValidPhone('+92-42-35761200'), true);
+    assert.equal(isValidPhone('051-2845380'), true);
   });
 
-  it('rejects phone numbers containing letters or invalid lengths', () => {
-    assert.equal(isValidPhone('abcdefg123'), false);
+  it('rejects empty, letters, non-Pakistani, or wrong-length phone numbers', () => {
+    assert.equal(isValidPhone(''), false);
+    assert.equal(isValidPhone('sdffdsfds'), false);
     assert.equal(isValidPhone('+92-300-abc1234'), false);
     assert.equal(isValidPhone('+92-300-'), false);
-    assert.equal(isValidPhone('12345'), false);
-    assert.equal(isValidPhone('030012345678901234'), false);
-    assert.equal(isValidPhone(''), false);
+    assert.equal(isValidPhone('+92-345-98764352'), false); // 13 digits — too long for PK mobile
+    assert.equal(isValidPhone('+92-300-123456'), false);   // 11 digits — too short for +923
+    assert.equal(isValidPhone('0300123456'), false);       // 10 digits — too short for 03
+    assert.equal(isValidPhone('030012345678'), false);     // 12 digits — too long for 03
+    assert.equal(isValidPhone('+1 415 555 2671'), false);  // Non-Pakistani
   });
 
   it('validates emails correctly', () => {

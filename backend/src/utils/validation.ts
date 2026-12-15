@@ -5,19 +5,24 @@
 export function isValidPhone(value?: string | null): boolean {
   const trimmed = String(value || '').trim();
   if (!trimmed) return false;
-  if (!/^\+?[\d\s\-()]+$/.test(trimmed)) return false;
+  if (!/^(?:\+?92|0)[\d\s\-()]+$/.test(trimmed)) return false;
 
   const digits = trimmed.replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 15) return false;
 
-  if (trimmed.startsWith('+92') || digits.startsWith('92')) {
-    return digits.length >= 11 && digits.length <= 13;
+  if (digits.startsWith('923')) {
+    return digits.length === 12;
+  }
+  if (digits.startsWith('92')) {
+    return digits.length >= 11 && digits.length <= 12;
+  }
+  if (digits.startsWith('03')) {
+    return digits.length === 11;
   }
   if (digits.startsWith('0')) {
     return digits.length >= 10 && digits.length <= 11;
   }
 
-  return true;
+  return false;
 }
 
 export function isValidEmail(value?: string | null): boolean {
