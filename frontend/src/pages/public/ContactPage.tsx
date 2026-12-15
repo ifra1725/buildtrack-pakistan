@@ -222,7 +222,7 @@ export const ContactPage: React.FC = () => {
             <div className="relative h-60 w-full rounded-2xl overflow-hidden border border-white/10 bg-slate-900">
               <iframe
                 title="BuildTrack Islamabad Office Map"
-                className="w-full h-[304px] border-0 opacity-95"
+                className="absolute inset-x-0 top-0 w-full h-[296px] border-0 opacity-95"
                 loading="lazy"
                 src="https://www.openstreetmap.org/export/embed.html?bbox=73.040%2C33.699%2C73.068%2C33.717&layer=mapnik&marker=33.7077%2C73.0501"
               />
