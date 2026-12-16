@@ -87,7 +87,7 @@ export const ContactPage: React.FC = () => {
           {sent && (
             <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-              Thank you! Your inquiry has been logged in PostgreSQL. Our Islamabad team will reply within 1 business day.
+              Thank you for reaching out! Your inquiry has been received, and our Islamabad team will get back to you within 1 business day.
             </div>
           )}
           {error && (
