@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { formatPKR } from '../../data/mockData';
@@ -10,7 +10,9 @@ import {
   Calendar,
   Camera,
   MapPin,
+  Pencil,
   Plus,
+  Save,
   Search,
   Upload,
   X,
@@ -481,6 +483,44 @@ export const ProjectDetailDashboard: React.FC = () => {
   const [tab, setTab] = useState<'Overview' | 'Tasks' | 'Milestones' | 'Team' | 'Budget' | 'Documents' | 'Reports'>('Overview');
 
   const isAdmin = user?.role === 'ADMIN';
+  const canEditProject = user?.role === 'ADMIN' || user?.role === 'PROJECT_MANAGER';
+  const [editingHeader, setEditingHeader] = useState(false);
+  const [editStatus, setEditStatus] = useState<ProjectStatus>(project.status);
+  const [editDeadline, setEditDeadline] = useState(project.deadline);
+  const [editPlanned, setEditPlanned] = useState(String(project.plannedProgress));
+  const [editError, setEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditStatus(project.status);
+    setEditDeadline(project.deadline);
+    setEditPlanned(String(project.plannedProgress));
+    setEditError(null);
+  }, [project.id, project.status, project.deadline, project.plannedProgress]);
+
+  const handleSaveSchedule = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditError(null);
+    const plannedNum = Number(editPlanned);
+    if (!editDeadline) {
+      setEditError('Please choose a valid deadline date.');
+      return;
+    }
+    if (project.startDate && editDeadline < project.startDate) {
+      setEditError(`Deadline cannot be earlier than start date (${project.startDate}).`);
+      return;
+    }
+    if (!Number.isFinite(plannedNum) || plannedNum < 0 || plannedNum > 100) {
+      setEditError('Planned progress (%) must be between 0 and 100.');
+      return;
+    }
+    updateProject(project.id, {
+      status: editStatus,
+      deadline: editDeadline,
+      plannedProgress: Math.round(plannedNum),
+    });
+    setEditingHeader(false);
+  };
+
   const tabs = isAdmin
     ? (['Overview', 'Tasks', 'Milestones', 'Team', 'Budget', 'Documents', 'Reports'] as const)
     : (['Overview', 'Tasks', 'Milestones', 'Team', 'Documents', 'Reports'] as const);
@@ -499,24 +539,111 @@ export const ProjectDetailDashboard: React.FC = () => {
 
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row gap-6 items-start">
         <img src={project.imageUrl} alt={project.name} className="w-full lg:w-72 h-44 object-cover rounded-2xl" />
-        <div className="flex-1 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full bg-[#0F2942] text-white text-[10px] font-bold">{project.code}</span>
-            <span className="px-2.5 py-1 rounded-full bg-[#2563EB]/15 text-[#2563EB] text-[10px] font-bold">{project.category}</span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">{project.status.replace('_', ' ')}</span>
+        <div className="flex-1 w-full space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full bg-[#0F2942] text-white text-[10px] font-bold">{project.code}</span>
+              <span className="px-2.5 py-1 rounded-full bg-[#2563EB]/15 text-[#2563EB] text-[10px] font-bold">{project.category}</span>
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                project.status === 'COMPLETED'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : project.status === 'DELAYED'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-slate-100 text-slate-700'
+              }`}>
+                {project.status.replace('_', ' ')}
+              </span>
+            </div>
+            {canEditProject && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditStatus(project.status);
+                  setEditDeadline(project.deadline);
+                  setEditPlanned(String(project.plannedProgress));
+                  setEditError(null);
+                  setEditingHeader((v) => !v);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-blue-50 hover:border-blue-300 text-[#0F2942] text-xs font-semibold transition"
+              >
+                <Pencil className="h-3.5 w-3.5 text-[#2563EB]" />
+                {editingHeader ? 'Close Editor' : 'Edit Status / Schedule'}
+              </button>
+            )}
           </div>
           <h1 className="text-2xl font-bold text-[#0F2942]">{project.name}</h1>
           <p className="text-xs text-slate-600">{project.description}</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-2 text-xs">
             <div><span className="text-slate-400 block">Location</span><strong>{project.city}</strong></div>
             <div><span className="text-slate-400 block">Manager</span><strong>{project.managerName}</strong></div>
-            {isAdmin ? (
+            <div><span className="text-slate-400 block">Deadline</span><strong>{project.deadline}</strong></div>
+            {isAdmin && (
               <div><span className="text-slate-400 block">Budget</span><strong>{formatPKR(project.budgetPKR)}</strong></div>
-            ) : (
-              <div><span className="text-slate-400 block">Deadline</span><strong>{project.deadline}</strong></div>
             )}
             <div><span className="text-slate-400 block">Actual vs Planned</span><strong className="text-[#2563EB]">{project.actualProgress}% / {project.plannedProgress}%</strong></div>
           </div>
+
+          {canEditProject && editingHeader && (
+            <form onSubmit={handleSaveSchedule} className="mt-3 p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3 text-xs">
+              {editError && (
+                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">{editError}</div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">Project Status</label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as ProjectStatus)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-[#0F2942]"
+                  >
+                    <option value="PLANNING">Planning</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="ON_HOLD">On Hold</option>
+                    <option value="DELAYED">Delayed</option>
+                    <option value="COMPLETED">Completed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">Deadline</label>
+                  <input
+                    type="date"
+                    required
+                    min={project.startDate}
+                    value={editDeadline}
+                    onChange={(e) => setEditDeadline(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[#0F2942]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-600 block mb-1">Planned Progress (%)</label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    max={100}
+                    value={editPlanned}
+                    onChange={(e) => setEditPlanned(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[#0F2942]"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold transition"
+                  >
+                    <Save className="h-3.5 w-3.5" /> Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditingHeader(false); setEditError(null); }}
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
         </div>
       </div>
 

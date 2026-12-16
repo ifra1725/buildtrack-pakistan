@@ -118,6 +118,13 @@ export class UpdateProjectDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @Max(100)
+  plannedProgress?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   spentPKR?: number;
 
   @IsOptional()

@@ -241,6 +241,18 @@ export class BuildTrackController {
     @Body() body: UpdateProjectDto,
     @Req() req: any,
   ) {
+    if (req.user?.role === 'CONTRACTOR') {
+      throw new ForbiddenException('Contractors cannot modify project status, deadline, or planned baseline.');
+    }
+    const existingList = await this.data.loadProjects();
+    const currentProj: any = existingList.find((p: any) => p.id === id);
+    if (!currentProj) {
+      throw new NotFoundException(`Project "${id}" not found.`);
+    }
+    if (body.deadline !== undefined && currentProj.startDate && body.deadline < currentProj.startDate) {
+      throw new BadRequestException('Project deadline cannot be earlier than the start date.');
+    }
+
     if (this.data.pool && this.data.dbConnected) {
       const sets: string[] = [];
       const vals: any[] = [];
@@ -252,6 +264,10 @@ export class BuildTrackController {
       if (body.actualProgress !== undefined) {
         sets.push(`actual_progress = $${i++}`);
         vals.push(Number(body.actualProgress));
+      }
+      if (body.plannedProgress !== undefined) {
+        sets.push(`planned_progress = $${i++}`);
+        vals.push(Number(body.plannedProgress));
       }
       if (body.spentPKR !== undefined) {
         sets.push(`spent_pkr = $${i++}`);
