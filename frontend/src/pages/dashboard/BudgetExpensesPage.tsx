@@ -19,7 +19,7 @@ export const BudgetExpensesPage: React.FC = () => {
     vendor: '',
     description: '',
     amountPKR: '2500000',
-    ipcRef: 'IPC-BT-2026-12',
+    ipcRef: '',
   };
   const [form, setForm] = useState(initialForm);
 
@@ -343,7 +343,8 @@ export const BudgetExpensesPage: React.FC = () => {
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">IPC Reference</label>
                   <input
-                    placeholder="IPC Reference"
+                    maxLength={40}
+                    placeholder="e.g. IPC-BT-2026-12"
                     value={form.ipcRef}
                     onChange={(e) => setForm({ ...form, ipcRef: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200"
