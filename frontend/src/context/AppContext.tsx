@@ -145,6 +145,7 @@ interface AppContextValue {
   ) => Promise<{ url: string; fileName: string; fileType: string; fileSize: string } | null>;
   updateUserAvatar: (avatarUrl: string) => Promise<boolean>;
   riskAlerts: RiskAlert[];
+  refreshRiskAlerts: () => Promise<void>;
   users: User[];
   addUser: (u: Omit<User, 'id' | 'status'>) => void;
   toggleUserStatus: (id: string, status: 'ACTIVE' | 'INACTIVE') => Promise<boolean>;
@@ -366,6 +367,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshAllData();
   }, [refreshAllData]);
 
+  const refreshRiskAlerts = useCallback(async () => {
+    try {
+      const res = await fetch('/api/risk-alerts');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setRiskAlerts(data);
+      }
+    } catch {
+      // Offline fallback keeps current riskAlerts
+    }
+  }, []);
+
   useEffect(() => {
     if (user && token) {
       fetchNotifications();
@@ -475,6 +488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const saved = await res.json();
         setProjects((prev) => [saved || newProj, ...prev]);
         showToast('success', 'Project Created', `"${newProj.name}" saved to PostgreSQL.`);
+        refreshRiskAlerts();
       })
       .catch(() => showToast('error', 'Network Error', 'Failed to save project.'));
   };
@@ -490,6 +504,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .then((res) => {
           if (!res.ok) return handleApiError(res, 'Could not update project');
           showToast('success', 'Project Updated');
+          refreshRiskAlerts();
         })
         .catch(() => showToast('error', 'Network Error', 'Failed to update project.'));
     }
@@ -573,6 +588,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const saved = await res.json();
         setTasks((prev) => [saved || item, ...prev]);
         showToast('success', 'Task Assigned', item.title);
+        refreshRiskAlerts();
       })
       .catch(() => showToast('error', 'Network Error', 'Failed to create task.'));
   };
@@ -615,6 +631,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return handleApiError(res, 'Task Status Update Failed');
           }
           showToast('success', 'Task Updated', `Moved to ${status.replace('_', ' ')}`);
+          refreshRiskAlerts();
         })
         .catch(() => {
           setTasks(prevTasks);
@@ -646,6 +663,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return handleApiError(res, 'Restock Failed');
           }
           showToast('success', 'Inventory Restocked', `Added +${qty} units to PostgreSQL.`);
+          refreshRiskAlerts();
         })
         .catch(() => {
           setMaterials(prevMaterials);
@@ -770,6 +788,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ),
         );
         showToast('success', 'Progress Report Published', `Updated to ${rep.completionPct}% completion.`);
+        refreshRiskAlerts();
       })
       .catch(() => showToast('error', 'Network Error', 'Failed to publish site report.'));
   };
@@ -1117,6 +1136,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         uploadFile,
         updateUserAvatar,
         riskAlerts,
+        refreshRiskAlerts,
         users,
         addUser,
         toggleUserStatus,

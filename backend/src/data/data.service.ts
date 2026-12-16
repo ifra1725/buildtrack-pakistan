@@ -342,21 +342,213 @@ export class DataService implements OnModuleInit {
     return res.rows;
   }
 
-  async loadRiskAlerts() {
-    if (!this.pool || !this.dbConnected) return this.store.riskAlerts;
-    const res = await this.pool.query(
-      `SELECT id, project_id as "projectId", project_name as "projectName",
-              city, risk_level as "riskLevel",
-              delay_days_estimate as "delayDaysEstimate",
-              planned_progress as "plannedProgress",
-              actual_progress as "actualProgress",
-              overdue_tasks as "overdueTasks",
-              ai_explanation as "aiExplanation",
-              recommendation
-       FROM risk_alerts ORDER BY id ASC`,
+  private _computeRiskAlerts(
+    projects: any[],
+    tasks: any[],
+    materials: any[],
+    purchaseRequests: any[],
+  ) {
+    // Current date in PKT (UTC+5) as YYYY-MM-DD
+    const today = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+    const lowStockMaterials = materials.filter(
+      (m: any) => Number(m.availableStock || 0) < Number(m.minThreshold || 0),
     );
-    this.store.riskAlerts = res.rows;
-    return res.rows;
+
+    const activeProjects = projects.filter((p: any) => p.status !== 'COMPLETED');
+    const alerts = activeProjects.map((p: any) => {
+      const plannedProgress = Number(p.plannedProgress || 0);
+      const actualProgress = Number(p.actualProgress || 0);
+      const variance = Math.max(0, plannedProgress - actualProgress);
+
+      const projectTasks = tasks.filter((t: any) => t.projectId === p.id);
+      const overdueList = projectTasks.filter(
+        (t: any) => t.status !== 'COMPLETED' && t.deadline && String(t.deadline) < today,
+      );
+      const overdueTasks = overdueList.length;
+
+      const pendingPRs = purchaseRequests.filter(
+        (pr: any) => pr.projectId === p.id && pr.status === 'PENDING',
+      );
+      const prMatIds = new Set(pendingPRs.map((pr: any) => pr.materialId).filter(Boolean));
+      const relevantLowStock = lowStockMaterials.filter(
+        (m: any) =>
+          prMatIds.has(m.id) ||
+          String(m.city || '').toLowerCase() === String(p.city || '').toLowerCase(),
+      );
+
+      const budgetPct =
+        Number(p.budgetPKR || 0) > 0
+          ? Math.round((Number(p.spentPKR || 0) / Number(p.budgetPKR)) * 100)
+          : 0;
+
+      const isHigh =
+        variance >= 15 ||
+        overdueTasks >= 3 ||
+        (p.status === 'DELAYED' && (variance >= 8 || overdueTasks >= 2));
+      const isMedium =
+        !isHigh &&
+        (variance >= 4 ||
+          overdueTasks >= 1 ||
+          relevantLowStock.length > 0 ||
+          p.status === 'DELAYED' ||
+          budgetPct >= 85);
+
+      const riskLevel: 'HIGH' | 'MEDIUM' | 'LOW' = isHigh ? 'HIGH' : isMedium ? 'MEDIUM' : 'LOW';
+
+      let delayDaysEstimate = Math.round(
+        variance * 1.4 + overdueTasks * 4 + relevantLowStock.length * 3,
+      );
+      if (riskLevel === 'LOW' && delayDaysEstimate === 0 && pendingPRs.length > 0) {
+        delayDaysEstimate = 2;
+      }
+
+      const reasons: string[] = [];
+      if (variance > 0) {
+        reasons.push(
+          `Actual progress (${actualProgress}%) trails planned baseline (${plannedProgress}%) by ${variance}%.`,
+        );
+      } else {
+        reasons.push(
+          `Execution is aligned with plan (${actualProgress}% actual vs ${plannedProgress}% planned).`,
+        );
+      }
+      if (overdueTasks > 0) {
+        const sampleTitles = overdueList
+          .slice(0, 2)
+          .map((t: any) => `"${t.title}"`)
+          .join(', ');
+        reasons.push(
+          `${overdueTasks} overdue task${overdueTasks > 1 ? 's' : ''} past deadline (${sampleTitles}).`,
+        );
+      }
+      if (relevantLowStock.length > 0) {
+        const matInfo = relevantLowStock
+          .slice(0, 2)
+          .map(
+            (m: any) =>
+              `${m.name} (${m.availableStock} ${m.unit} left vs ${m.minThreshold} threshold)`,
+          )
+          .join('; ');
+        reasons.push(`Material stock warning: ${matInfo}.`);
+      }
+      if (budgetPct >= 85) {
+        reasons.push(`Budget burn is elevated at ${budgetPct}% of allocated PKR budget.`);
+      }
+
+      const actions: string[] = [];
+      if (pendingPRs.length > 0) {
+        const prCodes = pendingPRs
+          .slice(0, 2)
+          .map((pr: any) => pr.prNumber)
+          .join(', ');
+        actions.push(`Fast-track pending purchase request${pendingPRs.length > 1 ? 's' : ''} (${prCodes}).`);
+      }
+      if (relevantLowStock.length > 0) {
+        actions.push(
+          `Restock ${relevantLowStock.map((m: any) => m.name).slice(0, 2).join(' & ')} immediately above safety buffer.`,
+        );
+      }
+      if (overdueTasks > 0 || variance >= 8) {
+        actions.push(
+          'Deploy an additional field crew / weekend shift to clear overdue critical-path milestones in parallel.',
+        );
+      }
+      if (actions.length === 0) {
+        actions.push(
+          'Maintain current weekly site inspections and monitor material lead times proactively.',
+        );
+      }
+
+      return {
+        id: `rsk-${p.id}`,
+        projectId: p.id,
+        projectName: p.name,
+        city: p.city,
+        riskLevel,
+        delayDaysEstimate,
+        plannedProgress,
+        actualProgress,
+        overdueTasks,
+        aiExplanation: reasons.join(' '),
+        recommendation: actions.join(' '),
+      };
+    });
+
+    const rank: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+    alerts.sort(
+      (a, b) =>
+        (rank[a.riskLevel] ?? 9) - (rank[b.riskLevel] ?? 9) ||
+        b.delayDaysEstimate - a.delayDaysEstimate,
+    );
+    return alerts;
+  }
+
+  async loadRiskAlerts() {
+    const [projects, tasks, materials, purchaseRequests] =
+      this.pool && this.dbConnected
+        ? await Promise.all([
+            this.loadProjects(),
+            this.loadTasks(),
+            this.loadMaterials(),
+            this.loadPurchaseRequests(),
+          ])
+        : [
+            this.store.projects,
+            this.store.tasks,
+            this.store.materials,
+            this.store.purchaseRequests,
+          ];
+
+    const computed = this._computeRiskAlerts(projects, tasks, materials, purchaseRequests);
+    this.store.riskAlerts = computed;
+
+    if (this.pool && this.dbConnected) {
+      try {
+        const activeIds = computed.map((r) => r.id);
+        if (activeIds.length > 0) {
+          await this.pool.query(
+            'DELETE FROM risk_alerts WHERE NOT (id = ANY($1::text[]))',
+            [activeIds],
+          );
+          for (const r of computed) {
+            await this.pool.query(
+              `INSERT INTO risk_alerts
+                 (id, project_id, project_name, city, risk_level, delay_days_estimate, planned_progress, actual_progress, overdue_tasks, ai_explanation, recommendation)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+               ON CONFLICT (id) DO UPDATE SET
+                 project_name = EXCLUDED.project_name,
+                 city = EXCLUDED.city,
+                 risk_level = EXCLUDED.risk_level,
+                 delay_days_estimate = EXCLUDED.delay_days_estimate,
+                 planned_progress = EXCLUDED.planned_progress,
+                 actual_progress = EXCLUDED.actual_progress,
+                 overdue_tasks = EXCLUDED.overdue_tasks,
+                 ai_explanation = EXCLUDED.ai_explanation,
+                 recommendation = EXCLUDED.recommendation`,
+              [
+                r.id,
+                r.projectId,
+                r.projectName,
+                r.city,
+                r.riskLevel,
+                r.delayDaysEstimate,
+                r.plannedProgress,
+                r.actualProgress,
+                r.overdueTasks,
+                r.aiExplanation,
+                r.recommendation,
+              ],
+            );
+          }
+        } else {
+          await this.pool.query('DELETE FROM risk_alerts');
+        }
+      } catch (err: any) {
+        console.warn('Risk alerts DB sync skipped:', err?.message || err);
+      }
+    }
+
+    return computed;
   }
 
   async loadNotifications(): Promise<Notification[]> {

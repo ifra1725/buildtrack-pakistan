@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -14,10 +14,21 @@ import {
 import { useApp } from '../../context/AppContext';
 import { formatPKR, MONTHLY_FINANCIALS } from '../../data/mockData';
 import { AnimatedValue } from '../../components/Motion';
-import { AlertTriangle, Download, Info, ShieldAlert, Sparkles } from 'lucide-react';
+import { AlertTriangle, Download, Info, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
 
 export const AiRiskPage: React.FC = () => {
-  const { riskAlerts, projects } = useApp();
+  const { riskAlerts, projects, refreshRiskAlerts } = useApp();
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    refreshRiskAlerts();
+  }, [refreshRiskAlerts]);
+
+  const handleRecalculate = async () => {
+    setRefreshing(true);
+    await refreshRiskAlerts();
+    setRefreshing(false);
+  };
 
   const progressCompare = projects
     .filter((p) => p.status !== 'COMPLETED')
@@ -36,9 +47,20 @@ export const AiRiskPage: React.FC = () => {
           </span>
           <h1 className="text-2xl font-bold text-[#0F2942]">AI Delay Prediction &amp; Risk Management</h1>
         </div>
-        <div className="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
-          <Info className="h-4 w-4 shrink-0" />
-          Advisory Only — BuildTrack AI never alters approved project baselines automatically.
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0" />
+            Advisory Only — Computed live from PostgreSQL projects, tasks &amp; inventory.
+          </div>
+          <button
+            type="button"
+            onClick={handleRecalculate}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F2942] hover:bg-[#1B3B5C] text-white text-xs font-semibold transition disabled:opacity-60 bt-btn"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? 'Analyzing...' : 'Recalculate Live AI Risk'}
+          </button>
         </div>
       </div>
 
@@ -83,7 +105,10 @@ export const AiRiskPage: React.FC = () => {
                 <span className="text-xs font-semibold text-slate-400">{r.city}</span>
                 <h3 className="text-lg font-bold text-[#0F2942]">{r.projectName}</h3>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold text-slate-600">
+                  Progress: <strong className="text-[#0F2942]">{r.actualProgress}% / {r.plannedProgress}%</strong>
+                </span>
                 <span className="text-xs font-semibold text-slate-600">
                   Overdue Tasks: <strong className="text-red-600">{r.overdueTasks}</strong>
                 </span>
