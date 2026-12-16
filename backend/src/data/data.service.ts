@@ -48,6 +48,62 @@ export class DataService implements OnModuleInit {
 
   // Notifications store — role-based targeting
   public notifications: Notification[] = [];
+  private seqCounters: Record<string, number> = {};
+
+  async nextId(
+    table:
+      | 'projects'
+      | 'contractors'
+      | 'employees'
+      | 'tasks'
+      | 'purchase_requests'
+      | 'expenses'
+      | 'progress_reports'
+      | 'documents'
+      | 'users'
+      | 'registration_requests'
+      | 'contact_messages'
+      | 'notifications',
+    prefix: string,
+  ): Promise<string> {
+    const key = `${table}:${prefix}`;
+    const regex = `^${prefix}-([0-9]{1,6})$`;
+    let maxNum = this.seqCounters[key] || 0;
+
+    if (this.pool && this.dbConnected) {
+      const res = await this.pool.query(
+        `SELECT COALESCE(MAX(SUBSTRING(id FROM $1)::int), 0) AS max_num
+         FROM ${table}
+         WHERE id ~ $2`,
+        [regex, regex],
+      );
+      maxNum = Math.max(maxNum, Number(res.rows[0]?.max_num || 0));
+    } else {
+      const map: Record<string, any[]> = {
+        projects: this.store.projects,
+        contractors: this.store.contractors,
+        employees: this.store.employees,
+        tasks: this.store.tasks,
+        purchase_requests: this.store.purchaseRequests,
+        expenses: this.store.expenses,
+        progress_reports: this.store.progressReports,
+        documents: this.store.documents,
+        users: this.store.users,
+        registration_requests: this.store.registrationRequests,
+        contact_messages: (this.store as any).contactMessages || [],
+        notifications: this.notifications,
+      };
+      const re = new RegExp(regex);
+      for (const row of map[table] || []) {
+        const m = re.exec(String(row?.id || ''));
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      }
+    }
+
+    const next = maxNum + 1;
+    this.seqCounters[key] = next;
+    return `${prefix}-${next}`;
+  }
 
   async onModuleInit() {
     try {

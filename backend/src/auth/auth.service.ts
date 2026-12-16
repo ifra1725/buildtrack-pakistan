@@ -208,7 +208,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(body.password, 10);
     const request = {
-      id: `reg-${Date.now()}`,
+      id: await this.dataService.nextId('registration_requests', 'reg'),
       name: body.name,
       email,
       passwordHash,
@@ -256,7 +256,7 @@ export class AuthService {
 
     // Send notification to Admin
     await this.dataService.insertNotification({
-      id: `notif-reg-${Date.now()}`,
+      id: await this.dataService.nextId('notifications', 'notif'),
       title: '👤 New Registration Request',
       message: `${body.name} (${body.role.replace('_', ' ')}) from ${body.city || 'Islamabad'} has requested to join BuildTrack. Email: ${email}. Please review and approve/reject.`,
       type: 'SYSTEM',
@@ -301,7 +301,7 @@ export class AuthService {
 
     // Create the actual user in users table
     const newUser = {
-      id: `usr-${Date.now()}`,
+      id: await this.dataService.nextId('users', 'usr'),
       name: req.name,
       email: req.email,
       passwordHash: req.passwordHash,
@@ -352,7 +352,7 @@ export class AuthService {
                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1,4.6,92,'ACTIVE',$11,$12,'prj-1')
                ON CONFLICT (id) DO NOTHING`,
               [
-                `con-${Date.now()}`,
+                await this.dataService.nextId('contractors', 'con'),
                 companyName,
                 newUser.name,
                 pecLicense,
@@ -380,7 +380,7 @@ export class AuthService {
 
     // Notify the new user (they'll see this after first login)
     await this.dataService.insertNotification({
-      id: `notif-approved-${Date.now()}`,
+      id: await this.dataService.nextId('notifications', 'notif'),
       title: '✅ Account Approved!',
       message: `Welcome to BuildTrack Pakistan! Your ${req.role.replace('_', ' ')} account has been approved by Admin. You can now login with your registered email and password.`,
       type: 'SYSTEM',

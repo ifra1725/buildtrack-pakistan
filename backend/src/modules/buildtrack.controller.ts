@@ -168,13 +168,15 @@ export class BuildTrackController {
     const actualProgress = Math.max(0, Math.min(100, Number.isFinite(rawActual) ? rawActual : 0));
     const rawPlanned = Number(body.plannedProgress ?? (actualProgress > 0 ? actualProgress : 10));
     const plannedProgress = Math.max(0, Math.min(100, Number.isFinite(rawPlanned) ? rawPlanned : 10));
+    const clientId = String((body as any).id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('projects', 'prj');
     const item: any = {
-      id: (body as any).id || `prj-${Date.now()}`,
+      ...body,
+      id,
       code: (body as any).code || `BT-PK-${Math.floor(10 + Math.random() * 89)}`,
       spentPKR: 0,
       imageUrl: body.imageUrl || '/images/hero-site.jpg',
       completionDate: status === 'COMPLETED' ? new Date().toISOString().slice(0, 10) : null,
-      ...body,
       status,
       plannedProgress,
       actualProgress,
@@ -213,7 +215,7 @@ export class BuildTrackController {
     this.data.store.projects.unshift(item);
 
     await this._pushNotification({
-      id: `notif-${Date.now()}`,
+      id: await this.data.nextId('notifications', 'notif'),
       title: 'New Project Created',
       message: `${req.user?.name || body.managerName} created a new project: "${body.name}" in ${body.city}. Budget: PKR ${Number(body.budgetPKR).toLocaleString('en-PK')}.`,
       type: 'PROJECT_UPDATE',
@@ -288,7 +290,7 @@ export class BuildTrackController {
 
       if (body.status) {
         await this._pushNotification({
-          id: `notif-${Date.now()}`,
+          id: await this.data.nextId('notifications', 'notif'),
           title: `Project Status Updated: ${body.status.replace('_', ' ')}`,
           message: `Project "${this.data.store.projects[idx].name}" status changed to ${body.status} by ${req.user?.name || 'Manager'}.`,
           type: 'PROJECT_UPDATE',
@@ -344,11 +346,13 @@ export class BuildTrackController {
     const onTimeRate = Math.max(0, Math.min(100, Number(body.onTimeRate ?? 92)));
     const rating = Math.max(1, Math.min(5, Number(body.rating ?? 4.7)));
     const activeProjects = Math.max(0, Number(body.activeProjects ?? 1));
+    const clientId = String(body.id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('contractors', 'con');
     const item = {
-      id: body.id || `con-${Date.now()}`,
+      ...body,
+      id,
       subcontractors: body.subcontractors || ['Local Civil Crew'],
       status: 'ACTIVE',
-      ...body,
       companyName,
       pecLicense,
       contactPerson: String(body.contactPerson || '').trim(),
@@ -453,10 +457,12 @@ export class BuildTrackController {
     if (!isValidPhone(phone)) {
       throw new BadRequestException('Please enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567).');
     }
+    const clientId = String(body.id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('employees', 'emp');
     const item = {
-      id: body.id || `emp-${Date.now()}`,
-      attendance: 'PRESENT',
       ...body,
+      id,
+      attendance: 'PRESENT',
       name,
       email,
       designation: String(body.designation || '').trim(),
@@ -658,7 +664,9 @@ export class BuildTrackController {
     if (req.user?.role === 'CONTRACTOR') {
       throw new ForbiddenException('Contractors cannot assign new tasks.');
     }
-    const item = { id: body.id || `tsk-${Date.now()}`, progressPct: 0, ...body };
+    const clientId = String(body.id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('tasks', 'tsk');
+    const item = { progressPct: 0, ...body, id };
 
     if (this.data.pool && this.data.dbConnected) {
       await this.data.pool.query(
@@ -718,7 +726,7 @@ export class BuildTrackController {
       if (body.status === 'COMPLETED' && prevStatus !== 'COMPLETED') {
         const targetId = body.targetManagerId || 'usr-pm-1';
         await this._pushNotification({
-          id: `notif-${Date.now()}`,
+          id: await this.data.nextId('notifications', 'notif'),
           title: 'Task Completed ✅',
           message: `${body.updatedByName || req.user?.name || 'Contractor'} marked task "${this.data.store.tasks[idx].title}" as COMPLETED on project "${this.data.store.tasks[idx].projectName || 'your project'}".`,
           type: 'TASK_UPDATE',
@@ -850,13 +858,15 @@ export class BuildTrackController {
       }
     }
 
+    const clientId = String((body as any).id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('purchase_requests', 'pr');
     const item: any = {
       ...body,
-      id: (body as any).id || `pr-${Date.now()}`,
+      id,
       prNumber: (body as any).prNumber || `PR-PK-2026-${Math.floor(100 + Math.random() * 899)}`,
       status: 'PENDING',
       requestedDate: (body as any).requestedDate || new Date().toISOString().slice(0, 10),
-      materialId: (body as any).materialId || `mat-${Date.now()}`,
+      materialId: (body as any).materialId || 'mat-1',
       requestedBy: userName,
       quantity: qty,
       quantityNeeded: qty,
@@ -898,7 +908,7 @@ export class BuildTrackController {
 
     if (userRole === 'CONTRACTOR') {
       await this._pushNotification({
-        id: `notif-pr-pm-${Date.now()}`,
+        id: await this.data.nextId('notifications', 'notif'),
         title: '📦 Purchase Request — Your Approval Needed',
         message: `${item.requestedBy} (Contractor) is requesting ${qty} ${body.unit} of ${body.materialName} for project "${body.projectName}". Estimated cost: PKR ${Number(body.estimatedCostPKR).toLocaleString('en-PK')}.`,
         type: 'PURCHASE_REQUEST',
@@ -915,7 +925,7 @@ export class BuildTrackController {
       });
     } else if (userRole === 'PROJECT_MANAGER') {
       await this._pushNotification({
-        id: `notif-pr-admin-${Date.now()}`,
+        id: await this.data.nextId('notifications', 'notif'),
         title: '📦 Purchase Request — Admin Approval Needed',
         message: `${item.requestedBy} (Project Manager) submitted purchase request for ${qty} ${body.unit} of ${body.materialName} on "${body.projectName}". PKR ${Number(body.estimatedCostPKR).toLocaleString('en-PK')}.`,
         type: 'PURCHASE_REQUEST',
@@ -993,7 +1003,7 @@ export class BuildTrackController {
         const priority = body.status === 'APPROVED' ? 'MEDIUM' : 'HIGH';
 
         await this._pushNotification({
-          id: `notif-pr-result-${Date.now()}`,
+          id: await this.data.nextId('notifications', 'notif'),
           title: `Purchase Request ${statusLabel}`,
           message: `Your purchase request for ${(pr as any).materialName} (${(pr as any).prNumber}) on project "${(pr as any).projectName}" has been ${body.status} by ${req.user?.name || 'Manager'}. ${body.approverComment ? 'Note: ' + body.approverComment : ''}`,
           type: 'PURCHASE_REQUEST',
@@ -1039,11 +1049,13 @@ export class BuildTrackController {
     if (!vendor || !description) {
       throw new BadRequestException('Vendor name and expense description are required.');
     }
+    const clientId = String(body.id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('expenses', 'exp');
     const item = {
-      id: body.id || `exp-${Date.now()}`,
+      ...body,
+      id,
       amountPKR: amount,
       date: body.date || new Date().toISOString().slice(0, 10),
-      ...body,
       vendor,
       description,
     };
@@ -1079,7 +1091,7 @@ export class BuildTrackController {
       const pct = ((proj as any).spentPKR / Number((proj as any).budgetPKR || 1)) * 100;
       if (pct > 80) {
         await this._pushNotification({
-          id: `notif-budget-${Date.now()}`,
+          id: await this.data.nextId('notifications', 'notif'),
           title: `⚠️ Budget Alert — ${(proj as any).name}`,
           message: `Project "${(proj as any).name}" has used ${pct.toFixed(0)}% of its PKR budget. Total spent: PKR ${((proj as any).spentPKR).toLocaleString('en-PK')} of PKR ${((proj as any).budgetPKR).toLocaleString('en-PK')} allocated.`,
           type: 'ALERT',
@@ -1111,14 +1123,16 @@ export class BuildTrackController {
   @Post('progress-reports')
   async createProgressReport(@Body() body: CreateProgressReportDto, @Req() req: any) {
     const pct = Number(body.completionPct || 0);
+    const clientId = String((body as any).id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('progress_reports', 'rep');
     const item: any = {
-      id: (body as any).id || `rep-${Date.now()}`,
       submittedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' PKT',
       imageUrl: body.imageUrl || '/images/team-site-engineers.jpg',
       submittedBy: req.user?.name || body.submittedByName || (body as any).submittedBy || 'Unknown',
       role: req.user?.role || body.submittedByRole || (body as any).role || 'CONTRACTOR',
       attachment: (body as any).attachment || '',
       ...body,
+      id,
       completionPct: pct,
       submittedById: req.user?.id || body.submittedById,
       submittedByName: req.user?.name || body.submittedByName,
@@ -1166,7 +1180,7 @@ export class BuildTrackController {
     const targetRole = userRole === 'CONTRACTOR' ? 'PROJECT_MANAGER' : 'ADMIN';
 
     await this._pushNotification({
-      id: `notif-rep-${Date.now()}`,
+      id: await this.data.nextId('notifications', 'notif'),
       title: '📊 Progress Report Submitted',
       message: `${item.submittedBy} submitted a progress report for "${body.projectName}". Completion: ${pct}%. ${body.description.substring(0, 100)}${body.description.length > 100 ? '...' : ''}`,
       type: 'PROGRESS_REPORT',
@@ -1197,8 +1211,10 @@ export class BuildTrackController {
     if (title.length < 3) {
       throw new BadRequestException('Document title must be at least 3 characters.');
     }
+    const clientId = String(body.id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('documents', 'doc');
     const item = {
-      id: body.id || `doc-${Date.now()}`,
+      id,
       title,
       category: String(body.category || 'BOQ & CONTRACTS').trim(),
       fileType: String(body.fileType || 'PDF').trim().toUpperCase(),
@@ -1298,7 +1314,7 @@ export class BuildTrackController {
   @Post('notifications')
   async createNotification(@Body() body: CreateNotificationDto, @Req() req: any) {
     const notif: Notification = {
-      id: `notif-${Date.now()}`,
+      id: await this.data.nextId('notifications', 'notif'),
       read: false,
       createdAt: new Date().toISOString(),
       fromUserId: req.user?.id || body.fromUserId || 'unknown',
@@ -1394,8 +1410,10 @@ export class BuildTrackController {
       throw new BadRequestException('A user with this email already exists.');
     }
     const hash = await bcrypt.hash(body.password || 'BuildTrack@2026', 10);
+    const clientId = String(body.id || '').trim();
+    const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('users', 'usr');
     const newUser = {
-      id: body.id || `usr-${Date.now()}`,
+      id,
       name,
       email,
       passwordHash: hash,
@@ -1503,7 +1521,7 @@ export class BuildTrackController {
     }
 
     const msg = {
-      id: `msg-${Date.now()}`,
+      id: await this.data.nextId('contact_messages', 'msg'),
       name: cleanName,
       email: cleanEmail,
       phone: cleanPhone,
@@ -1523,7 +1541,7 @@ export class BuildTrackController {
     (this.data.store as any).contactMessages.push(msg);
 
     await this._pushNotification({
-      id: `notif-contact-${Date.now()}`,
+      id: await this.data.nextId('notifications', 'notif'),
       title: '📧 New Website Inquiry',
       message: `${body.name} (${body.email}) submitted a contact form. Subject: "${body.subject}". Message: "${body.message.substring(0, 100)}..."`,
       type: 'SYSTEM',

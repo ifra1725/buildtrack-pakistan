@@ -481,7 +481,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fetch('/api/projects', {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify(newProj),
+      body: JSON.stringify(p),
     })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Could not create project');
@@ -528,7 +528,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'ACTIVE',
     };
     if (!token) return;
-    fetch('/api/contractors', { method: 'POST', headers: authHeaders(), body: JSON.stringify(item) })
+    const { id: _id, ...payload } = item;
+    fetch('/api/contractors', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Contractor Registration Failed');
         const saved = await res.json();
@@ -541,7 +542,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addEmployee = (e: Omit<Employee, 'id' | 'attendance'>) => {
     const item: Employee = { ...e, id: `emp-${Date.now()}`, attendance: 'PRESENT' };
     if (!token) return;
-    fetch('/api/employees', { method: 'POST', headers: authHeaders(), body: JSON.stringify(item) })
+    const { id: _id, ...payload } = item;
+    fetch('/api/employees', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Could not add employee');
         const saved = await res.json();
@@ -582,7 +584,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         t.status === 'COMPLETED' ? 100 : t.status === 'REVIEW' ? 85 : t.status === 'IN_PROGRESS' ? 45 : 0,
     };
     if (!token) return;
-    fetch('/api/tasks', { method: 'POST', headers: authHeaders(), body: JSON.stringify(item) })
+    const { id: _id, ...payload } = item;
+    fetch('/api/tasks', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Could not assign task');
         const saved = await res.json();
@@ -694,11 +697,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } as PurchaseRequest;
 
     if (!token) return;
+    const { id: _id, ...prPayload } = item;
     fetch('/api/purchase-requests', {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify({
-        ...item,
+        ...prPayload,
         quantityNeeded: qty,
         targetManagerId,
         justification,
@@ -744,7 +748,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addExpense = (exp: Omit<Expense, 'id'>) => {
     const item: Expense = { ...exp, id: `exp-${Date.now()}` };
     if (!token) return;
-    fetch('/api/expenses', { method: 'POST', headers: authHeaders(), body: JSON.stringify(item) })
+    const { id: _id, ...payload } = item;
+    fetch('/api/expenses', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Expense Entry Failed');
         const saved = await res.json();
@@ -773,10 +778,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } as ProgressReport;
 
     if (!token) return;
+    const { id: _id, ...repPayload } = item;
     fetch('/api/progress-reports', {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify({ ...item, targetManagerId }),
+      body: JSON.stringify({ ...repPayload, targetManagerId }),
     })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Report Submission Failed');
@@ -881,10 +887,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addUser = (u: Omit<User, 'id' | 'status'>) => {
     const item: User = { ...u, id: `usr-${Date.now()}`, status: 'ACTIVE' };
     if (!token) return;
+    const { id: _id, ...payload } = item;
     fetch('/api/users', {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify(item),
+      body: JSON.stringify(payload),
     })
       .then(async (res) => {
         if (!res.ok) return handleApiError(res, 'Could not provision user');
