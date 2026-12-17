@@ -170,9 +170,24 @@ export class BuildTrackController {
     const plannedProgress = Math.max(0, Math.min(100, Number.isFinite(rawPlanned) ? rawPlanned : 10));
     const clientId = String((body as any).id || '').trim();
     const id = clientId && !/\d{10,}/.test(clientId) ? clientId : await this.data.nextId('projects', 'prj');
+
+    let resolvedManagerId = (body.managerId || '').trim() || undefined;
+    if (!resolvedManagerId && this.data.pool && this.data.dbConnected) {
+      const mRes = await this.data.pool.query(
+        `SELECT id FROM users
+         WHERE role = 'PROJECT_MANAGER' AND status = 'ACTIVE' AND LOWER(name) = LOWER($1)
+         LIMIT 1`,
+        [body.managerName.trim()],
+      );
+      resolvedManagerId = mRes.rows[0]?.id || (await this.data.getPrimaryActivePmId());
+    } else if (!resolvedManagerId) {
+      resolvedManagerId = await this.data.getPrimaryActivePmId();
+    }
+
     const item: any = {
       ...body,
       id,
+      managerId: resolvedManagerId,
       code: (body as any).code || `BT-PK-${Math.floor(10 + Math.random() * 89)}`,
       spentPKR: 0,
       imageUrl: body.imageUrl || '/images/hero-site.jpg',
@@ -863,10 +878,14 @@ export class BuildTrackController {
     let targetManagerId = body.targetManagerId || (await this.data.getPrimaryActivePmId());
     if (this.data.pool && this.data.dbConnected && body.projectId) {
       const pRes = await this.data.pool.query(
-        `SELECT p.manager_id
+        `SELECT u.id AS manager_id
          FROM projects p
-         JOIN users u ON u.id = p.manager_id
-         WHERE p.id = $1 AND u.status = 'ACTIVE'`,
+         JOIN users u ON (
+           u.id = p.manager_id
+           OR (p.manager_id IS NULL AND LOWER(u.name) = LOWER(p.manager_name))
+         )
+         WHERE p.id = $1 AND u.role = 'PROJECT_MANAGER' AND u.status = 'ACTIVE'
+         LIMIT 1`,
         [body.projectId],
       );
       if (pRes.rows[0]?.manager_id) {

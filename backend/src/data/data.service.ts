@@ -750,7 +750,14 @@ export class DataService implements OnModuleInit {
         .filter((p: any) => p.managerId === pmUserId)
         .map((p: any) => p.id);
     }
-    const res = await this.pool.query('SELECT id FROM projects WHERE manager_id = $1', [pmUserId]);
+    const res = await this.pool.query(
+      `SELECT p.id
+       FROM projects p
+       LEFT JOIN users u ON u.id = $1
+       WHERE p.manager_id = $1
+          OR (p.manager_id IS NULL AND u.name IS NOT NULL AND LOWER(p.manager_name) = LOWER(u.name))`,
+      [pmUserId],
+    );
     return res.rows.map((r: any) => r.id);
   }
 

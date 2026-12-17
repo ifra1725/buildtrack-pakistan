@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 
 export const ProjectsListPage: React.FC = () => {
-  const { projects, contractors, addProject, uploadFile, user, showToast } = useApp();
+  const { projects, contractors, users, addProject, uploadFile, user, showToast } = useApp();
+  const activePms = users.filter((u) => u.role === 'PROJECT_MANAGER' && u.status === 'ACTIVE');
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [catFilter, setCatFilter] = useState<'ALL' | ProjectCategory>('ALL');
@@ -38,7 +39,8 @@ export const ProjectsListPage: React.FC = () => {
     actualProgress: '25',
     plannedProgress: '30',
     imageUrl: '/images/hero-site.jpg',
-    managerName: 'Engr. Ayesha Siddiqui',
+    managerId: activePms[0]?.id || '',
+    managerName: activePms[0]?.name || 'Engr. Ayesha Siddiqui',
     contractorName: contractors[0]?.companyName || 'Habib Construction Services (Pvt) Ltd',
     startDate: '2026-12-01',
     deadline: '2028-06-30',
@@ -119,6 +121,7 @@ export const ProjectsListPage: React.FC = () => {
       city: form.city,
       category: form.category,
       status: form.status,
+      managerId: form.managerId || undefined,
       managerName,
       contractorName: form.contractorName,
       startDate: form.startDate,
@@ -324,7 +327,24 @@ export const ProjectsListPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">Project Manager <span className="text-red-500">*</span></label>
-                  <input required maxLength={80} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  {activePms.length > 0 ? (
+                    <select
+                      value={form.managerId || activePms[0].id}
+                      onChange={(e) => {
+                        const chosen = activePms.find((pm) => pm.id === e.target.value);
+                        setForm({ ...form, managerId: e.target.value, managerName: chosen?.name || form.managerName });
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"
+                    >
+                      {activePms.map((pm) => (
+                        <option key={pm.id} value={pm.id}>
+                          {pm.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input required maxLength={80} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  )}
                 </div>
                 <div>
                   <label className="font-semibold text-slate-600 block mb-1">Budget (PKR) <span className="text-red-500">*</span></label>
