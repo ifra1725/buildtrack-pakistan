@@ -68,7 +68,7 @@ export const EmployeesPage: React.FC = () => {
     name: '',
     designation: 'Site Civil Engineer',
     department: 'Structural Civil',
-    phone: '+92-300-',
+    phone: '',
     email: '',
     city: 'Islamabad',
     projectId: projects[0]?.id || 'prj-1',

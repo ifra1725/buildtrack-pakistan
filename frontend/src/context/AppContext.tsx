@@ -442,10 +442,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     companyName?: string;
     pecLicense?: string;
   }) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           ...payload,
           name: payload.name.trim(),
@@ -465,8 +468,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ok: true,
         message: data.message || 'Registration request submitted! Please wait for Admin approval.',
       };
-    } catch {
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return {
+          ok: false,
+          error: 'Backend server (port 3001) respond nahi kar raha (timeout). Terminal mein backend ko dubara start karein.',
+        };
+      }
       return { ok: false, error: 'Could not connect to backend server (port 3001)' };
+    } finally {
+      clearTimeout(timer);
     }
   };
 

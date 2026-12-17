@@ -250,7 +250,7 @@ export const RegisterPage: React.FC = () => {
   const initialForm = {
     name: '',
     email: '',
-    phone: '+92-300-',
+    phone: '',
     city: 'Islamabad',
     role: 'CONTRACTOR' as Role,
     password: '',

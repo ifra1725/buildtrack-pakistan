@@ -19,7 +19,7 @@ export const ContractorsPage: React.FC = () => {
     ntn: '',
     specialization: '',
     city: 'Lahore',
-    phone: '+92-300-',
+    phone: '',
     email: '',
     subcontractorsText: '',
     onTimeRate: '92',

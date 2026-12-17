@@ -63,7 +63,7 @@ export const UserManagementPage: React.FC = () => {
     email: '',
     role: 'PROJECT_MANAGER' as Role,
     city: 'Islamabad',
-    phone: '+92-300-',
+    phone: '',
     designation: 'Project Engineer',
   };
   const [form, setForm] = useState(initialUserForm);
