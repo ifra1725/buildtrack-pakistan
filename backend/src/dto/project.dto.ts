@@ -33,22 +33,22 @@ export class CreateProjectDto {
   @IsString()
   @IsNotEmpty()
   @MinLength(5, { message: 'Project name must be at least 5 characters' })
-  name: string;
+  name!: string;
 
   @IsString()
   @IsNotEmpty()
-  description: string;
+  description!: string;
 
   @IsString()
   @IsNotEmpty()
-  location: string;
+  location!: string;
 
   @IsString()
   @IsNotEmpty()
-  city: string;
+  city!: string;
 
   @IsEnum(ProjectCategory)
-  category: ProjectCategory;
+  category!: ProjectCategory;
 
   @IsEnum(ProjectStatus)
   @IsOptional()
@@ -56,7 +56,7 @@ export class CreateProjectDto {
 
   @IsString()
   @IsNotEmpty()
-  managerName: string;
+  managerName!: string;
 
   @IsString()
   @IsOptional()
@@ -72,16 +72,16 @@ export class CreateProjectDto {
 
   @IsString()
   @IsNotEmpty()
-  startDate: string;
+  startDate!: string;
 
   @IsString()
   @IsNotEmpty()
-  deadline: string;
+  deadline!: string;
 
   @Type(() => Number)
   @IsNumber()
   @Min(1, { message: 'Budget must be greater than 0' })
-  budgetPKR: number;
+  budgetPKR!: number;
 
   @IsString()
   @IsOptional()

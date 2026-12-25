@@ -14,6 +14,11 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Pool } from 'pg';
 import { createInitialData } from './seed-data';
+import {
+  loadTrainedRandomForest,
+  predictWithRandomForest,
+  TrainedRandomForestModel,
+} from '../ai/random-forest';
 
 export interface Notification {
   id: string;
@@ -49,6 +54,38 @@ export class DataService implements OnModuleInit {
   // Notifications store — role-based targeting
   public notifications: Notification[] = [];
   private seqCounters: Record<string, number> = {};
+  private rfModel: TrainedRandomForestModel | null = loadTrainedRandomForest();
+
+  getRiskModelInfo() {
+    if (!this.rfModel) {
+      return {
+        loaded: false,
+        modelName: 'Rule-Based Fallback Risk Engine',
+        algorithm: 'Deterministic Weighted Heuristic',
+        features: ['variance', 'overdue_tasks', 'low_stock_count', 'pending_prs', 'budget_pct', 'is_delayed_status'],
+        datasetFile: null,
+        datasetRows: 0,
+        trainRows: 0,
+        testRows: 0,
+        numTrees: 0,
+        metrics: null,
+        trainedAt: null,
+      };
+    }
+    return {
+      loaded: true,
+      modelName: this.rfModel.modelName,
+      algorithm: this.rfModel.algorithm,
+      features: this.rfModel.features,
+      datasetFile: this.rfModel.datasetFile,
+      datasetRows: this.rfModel.datasetRows,
+      trainRows: this.rfModel.trainRows,
+      testRows: this.rfModel.testRows,
+      numTrees: this.rfModel.numTrees,
+      metrics: this.rfModel.metrics,
+      trainedAt: this.rfModel.trainedAt,
+    };
+  }
 
   async nextId(
     table:
@@ -437,25 +474,45 @@ export class DataService implements OnModuleInit {
           ? Math.round((Number(p.spentPKR || 0) / Number(p.budgetPKR)) * 100)
           : 0;
 
-      const isHigh =
-        variance >= 15 ||
-        overdueTasks >= 3 ||
-        (p.status === 'DELAYED' && (variance >= 8 || overdueTasks >= 2));
-      const isMedium =
-        !isHigh &&
-        (variance >= 4 ||
-          overdueTasks >= 1 ||
-          relevantLowStock.length > 0 ||
-          p.status === 'DELAYED' ||
-          budgetPct >= 85);
+      const isDelayedStatus = p.status === 'DELAYED' ? 1 : 0;
+      let riskLevel: 'HIGH' | 'MEDIUM' | 'LOW';
+      let delayDaysEstimate: number;
+      let confidencePct = 100;
+      let modelSource: 'RANDOM_FOREST' | 'RULE_BASED' = 'RULE_BASED';
 
-      const riskLevel: 'HIGH' | 'MEDIUM' | 'LOW' = isHigh ? 'HIGH' : isMedium ? 'MEDIUM' : 'LOW';
+      if (this.rfModel) {
+        const prediction = predictWithRandomForest(this.rfModel, {
+          variance,
+          overdueTasks,
+          lowStockCount: relevantLowStock.length,
+          pendingPrs: pendingPRs.length,
+          budgetPct,
+          isDelayedStatus,
+        });
+        riskLevel = prediction.riskLevel;
+        delayDaysEstimate = prediction.delayDaysEstimate;
+        confidencePct = prediction.confidencePct;
+        modelSource = 'RANDOM_FOREST';
+      } else {
+        const isHigh =
+          variance >= 15 ||
+          overdueTasks >= 3 ||
+          (p.status === 'DELAYED' && (variance >= 8 || overdueTasks >= 2));
+        const isMedium =
+          !isHigh &&
+          (variance >= 4 ||
+            overdueTasks >= 1 ||
+            relevantLowStock.length > 0 ||
+            p.status === 'DELAYED' ||
+            budgetPct >= 85);
 
-      let delayDaysEstimate = Math.round(
-        variance * 1.4 + overdueTasks * 4 + relevantLowStock.length * 3,
-      );
-      if (riskLevel === 'LOW' && delayDaysEstimate === 0 && pendingPRs.length > 0) {
-        delayDaysEstimate = 2;
+        riskLevel = isHigh ? 'HIGH' : isMedium ? 'MEDIUM' : 'LOW';
+        delayDaysEstimate = Math.round(
+          variance * 1.4 + overdueTasks * 4 + relevantLowStock.length * 3,
+        );
+        if (riskLevel === 'LOW' && delayDaysEstimate === 0 && pendingPRs.length > 0) {
+          delayDaysEstimate = 2;
+        }
       }
 
       const reasons: string[] = [];
@@ -525,6 +582,8 @@ export class DataService implements OnModuleInit {
         plannedProgress,
         actualProgress,
         overdueTasks,
+        confidencePct,
+        modelSource,
         aiExplanation: reasons.join(' '),
         recommendation: actions.join(' '),
       };

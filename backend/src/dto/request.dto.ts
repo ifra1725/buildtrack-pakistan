@@ -16,7 +16,6 @@ import {
   Max,
   Min,
   MinLength,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -30,30 +29,30 @@ export enum PurchaseStatus {
 export class CreatePurchaseRequestDto {
   @IsString()
   @IsNotEmpty()
-  materialName: string;
+  materialName!: string;
 
   @IsString()
   @IsNotEmpty()
-  unit: string;
+  unit!: string;
 
   @Type(() => Number)
   @IsNumber()
   @Min(1, { message: 'Quantity must be at least 1' })
   @Max(1000000, { message: 'Quantity exceeds single-request limit' })
-  quantityNeeded: number;
+  quantityNeeded!: number;
 
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  estimatedCostPKR: number;
+  estimatedCostPKR!: number;
 
   @IsString()
   @IsNotEmpty()
-  projectId: string;
+  projectId!: string;
 
   @IsString()
   @IsNotEmpty()
-  projectName: string;
+  projectName!: string;
 
   @IsString()
   @IsOptional()
@@ -79,7 +78,7 @@ export class CreatePurchaseRequestDto {
 
 export class UpdatePurchaseRequestDto {
   @IsEnum(PurchaseStatus)
-  status: PurchaseStatus;
+  status!: PurchaseStatus;
 
   @IsString()
   @IsOptional()
@@ -89,21 +88,21 @@ export class UpdatePurchaseRequestDto {
 export class CreateProgressReportDto {
   @IsString()
   @IsNotEmpty()
-  projectId: string;
+  projectId!: string;
 
   @IsString()
   @IsNotEmpty()
-  projectName: string;
+  projectName!: string;
 
   @Type(() => Number)
   @IsNumber()
   @Min(0, { message: 'Completion percentage cannot be negative' })
   @Max(100, { message: 'Completion percentage cannot exceed 100%' })
-  completionPct: number;
+  completionPct!: number;
 
   @IsString()
   @IsNotEmpty()
-  description: string;
+  description!: string;
 
   @IsString()
   @IsOptional()
@@ -130,7 +129,7 @@ export class CreateProgressReportDto {
 export class UpdateTaskStatusDto {
   @IsString()
   @IsNotEmpty()
-  status: string;
+  status!: string;
 
   @IsString()
   @IsOptional()
@@ -150,52 +149,52 @@ export class ContactMessageDto {
   @IsString()
   @IsNotEmpty({ message: 'Full name is required' })
   @MinLength(3, { message: 'Full name must be at least 3 characters' })
-  name: string;
+  name!: string;
 
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @IsNotEmpty({ message: 'Email address is required' })
-  email: string;
+  email!: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Pakistani phone number is required' })
   @Matches(/^(?:\+?92|0)[\d\s\-()]{9,15}$/, {
     message: 'Enter a valid Pakistani phone number (e.g. +92-300-1234567 or 03001234567)',
   })
-  phone: string;
+  phone!: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Subject is required' })
   @MinLength(3, { message: 'Subject must be at least 3 characters' })
-  subject: string;
+  subject!: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Message is required' })
   @MinLength(10, { message: 'Message must be at least 10 characters' })
-  message: string;
+  message!: string;
 }
 
 export class BulkAttendanceItemDto {
   @IsString()
   @IsNotEmpty()
-  subjectId: string;
+  subjectId!: string;
 
   @IsIn(['EMPLOYEE', 'CONTRACTOR'])
-  subjectType: 'EMPLOYEE' | 'CONTRACTOR';
+  subjectType!: 'EMPLOYEE' | 'CONTRACTOR';
 
   @IsString()
   @IsNotEmpty()
-  subjectName: string;
+  subjectName!: string;
 
   @IsString()
   @IsNotEmpty()
-  projectId: string;
+  projectId!: string;
 
   @IsString()
   @IsNotEmpty()
-  projectName: string;
+  projectName!: string;
 
   @IsIn(['PRESENT', 'ABSENT', 'LEAVE'])
-  status: 'PRESENT' | 'ABSENT' | 'LEAVE';
+  status!: 'PRESENT' | 'ABSENT' | 'LEAVE';
 
   @IsString()
   @IsOptional()
@@ -205,11 +204,11 @@ export class BulkAttendanceItemDto {
 export class BulkAttendanceDto {
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'attendanceDate must be YYYY-MM-DD format' })
-  attendanceDate: string;
+  attendanceDate!: string;
 
   @IsArray()
   @ArrayNotEmpty({ message: 'At least one attendance record must be provided' })
   @ValidateNested({ each: true })
   @Type(() => BulkAttendanceItemDto)
-  records: BulkAttendanceItemDto[];
+  records!: BulkAttendanceItemDto[];
 }

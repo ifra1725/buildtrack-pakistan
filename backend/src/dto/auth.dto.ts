@@ -21,11 +21,11 @@ export enum UserRole {
 
 export class LoginDto {
   @IsEmail({}, { message: 'Please provide a valid email address' })
-  email: string;
+  email!: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
-  password: string;
+  password!: string;
 
   @IsOptional()
   @IsEnum(UserRole, { message: 'Role must be ADMIN, PROJECT_MANAGER, or CONTRACTOR' })
@@ -36,17 +36,17 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty({ message: 'Full name is required' })
   @MinLength(3, { message: 'Name must be at least 3 characters' })
-  name: string;
+  name!: string;
 
   @IsEmail({}, { message: 'Please provide a valid email address' })
-  email: string;
+  email!: string;
 
   @IsString()
   @MinLength(8, { message: 'Password must be at least 8 characters' })
-  password: string;
+  password!: string;
 
   @IsEnum(UserRole, { message: 'Please select a valid role' })
-  role: UserRole;
+  role!: UserRole;
 
   @ValidateIf((o) => o.phone !== undefined && String(o.phone).trim() !== '')
   @IsString()
@@ -66,5 +66,5 @@ export class RegisterDto {
 
 export class ForgotPasswordDto {
   @IsEmail({}, { message: 'Please provide a valid email address' })
-  email: string;
+  email!: string;
 }

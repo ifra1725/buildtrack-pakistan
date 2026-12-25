@@ -26,14 +26,14 @@ export enum NotificationType {
 export class CreateNotificationDto {
   @IsString()
   @IsNotEmpty()
-  title: string;
+  title!: string;
 
   @IsString()
   @IsNotEmpty()
-  message: string;
+  message!: string;
 
   @IsEnum(NotificationType)
-  type: NotificationType;
+  type!: NotificationType;
 
   @IsEnum(NotificationPriority)
   @IsOptional()
@@ -42,7 +42,7 @@ export class CreateNotificationDto {
   /** The userId of the recipient. Notifications are role-targeted. */
   @IsString()
   @IsNotEmpty()
-  recipientId: string;
+  recipientId!: string;
 
   /** 'ADMIN' | 'PROJECT_MANAGER' | 'CONTRACTOR' — for broadcast filtering */
   @IsString()
@@ -72,5 +72,5 @@ export class CreateNotificationDto {
 
 export class MarkReadDto {
   @IsBoolean()
-  read: boolean;
+  read!: boolean;
 }

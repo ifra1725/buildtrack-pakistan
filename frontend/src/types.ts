@@ -219,6 +219,8 @@ export interface RiskAlert {
   plannedProgress: number;
   actualProgress: number;
   overdueTasks: number;
+  confidencePct?: number;
+  modelSource?: 'RANDOM_FOREST' | 'RULE_BASED';
   aiExplanation: string;
   recommendation: string;
 }

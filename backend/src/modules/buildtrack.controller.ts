@@ -1381,6 +1381,11 @@ export class BuildTrackController {
     return this.data.loadRiskAlerts();
   }
 
+  @Get('risk-alerts/model-info')
+  getRiskModelInfo() {
+    return this.data.getRiskModelInfo();
+  }
+
   @Get('analytics/overview')
   async getAnalyticsOverview() {
     const projects = await this.data.loadProjects();

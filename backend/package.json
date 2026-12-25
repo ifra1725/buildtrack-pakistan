@@ -13,7 +13,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seed.ts",
-    "test": "node --test test/validation.test.js"
+    "train:ai": "node ai/train-model.js",
+    "test": "node --test test/validation.test.js test/random-forest.test.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.4",

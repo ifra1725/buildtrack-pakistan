@@ -14,14 +14,37 @@ import {
 import { useApp } from '../../context/AppContext';
 import { formatPKR, MONTHLY_FINANCIALS } from '../../data/mockData';
 import { AnimatedValue } from '../../components/Motion';
-import { AlertTriangle, Download, Info, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
+import { AlertTriangle, Cpu, Download, Info, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
+
+interface RiskModelInfo {
+  loaded: boolean;
+  modelName: string;
+  algorithm: string;
+  datasetFile: string | null;
+  datasetRows: number;
+  trainRows: number;
+  testRows: number;
+  numTrees: number;
+  metrics: {
+    classificationAccuracyPct: number;
+    regressionR2: number;
+    regressionMaeDays: number;
+  } | null;
+}
 
 export const AiRiskPage: React.FC = () => {
   const { riskAlerts, projects, refreshRiskAlerts } = useApp();
   const [refreshing, setRefreshing] = useState(false);
+  const [modelInfo, setModelInfo] = useState<RiskModelInfo | null>(null);
 
   useEffect(() => {
     refreshRiskAlerts();
+    fetch('/api/risk-alerts/model-info')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setModelInfo(data);
+      })
+      .catch(() => {});
   }, [refreshRiskAlerts]);
 
   const handleRecalculate = async () => {
@@ -50,7 +73,7 @@ export const AiRiskPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
             <Info className="h-4 w-4 shrink-0" />
-            Advisory Only — Computed live from PostgreSQL projects, tasks &amp; inventory.
+            Advisory Only — Powered by Trained Random Forest + Live PostgreSQL Data.
           </div>
           <button
             type="button"
@@ -63,6 +86,39 @@ export const AiRiskPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {modelInfo?.loaded && modelInfo.metrics && (
+        <div className="bg-gradient-to-r from-[#0F2942] to-[#1B3B5C] text-white rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center shrink-0">
+              <Cpu className="h-5 w-5 text-blue-300" />
+            </div>
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-blue-300">
+                Active Machine Learning Model
+              </div>
+              <div className="text-sm font-bold">{modelInfo.modelName}</div>
+              <div className="text-xs text-slate-300 mt-0.5">
+                {modelInfo.algorithm} • Trained on {modelInfo.datasetRows} construction records ({modelInfo.trainRows} train / {modelInfo.testRows} test)
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="px-3 py-2 rounded-xl bg-white/10 border border-white/15">
+              <span className="text-slate-300">Classification Accuracy:</span>{' '}
+              <strong className="text-emerald-300">{modelInfo.metrics.classificationAccuracyPct}%</strong>
+            </div>
+            <div className="px-3 py-2 rounded-xl bg-white/10 border border-white/15">
+              <span className="text-slate-300">Regression R²:</span>{' '}
+              <strong className="text-blue-200">{modelInfo.metrics.regressionR2}</strong>
+            </div>
+            <div className="px-3 py-2 rounded-xl bg-white/10 border border-white/15">
+              <span className="text-slate-300">MAE:</span>{' '}
+              <strong className="text-amber-300">{modelInfo.metrics.regressionMaeDays} Days</strong>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bt-stagger">
         {(['HIGH', 'MEDIUM', 'LOW'] as const).map((lvl) => {
@@ -115,6 +171,11 @@ export const AiRiskPage: React.FC = () => {
                 <span className="text-xs font-semibold text-slate-600">
                   Est. Delay: <strong className="text-[#2563EB]">{r.delayDaysEstimate} Days</strong>
                 </span>
+                {typeof r.confidencePct === 'number' && r.modelSource === 'RANDOM_FOREST' && (
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                    RF Confidence: {r.confidencePct}%
+                  </span>
+                )}
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-bold ${
                     r.riskLevel === 'HIGH'
